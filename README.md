@@ -14,15 +14,15 @@ S.U.P.E.R.M.A.N. (or just `super`) is open-source software that provides adminis
 
 __The `super` macOS update dialog with multiple customizations__
 
-![The `super` macOS update dialog with multiple customizations](https://raw.githubusercontent.com/Macjutsu/super/refs/heads/6.0.0-rc1/Example-Screenshots/6.x.x/Example-macOS-Update-Dialog.png)
+![The `super` macOS update dialog with multiple customizations](https://raw.githubusercontent.com/Macjutsu/super/refs/heads/6.0.0-rc2/Example-Screenshots/6.x.x/Example-macOS-Update-Dialog.png)
 
 __The `super` macOS update restart notification__
 
-![The `super` macOS update restart notification](https://raw.githubusercontent.com/Macjutsu/super/refs/heads/6.0.0-rc1/Example-Screenshots/6.x.x/Example-macOS-Restart-Notification.png)
+![The `super` macOS update restart notification](https://raw.githubusercontent.com/Macjutsu/super/refs/heads/6.0.0-rc2/Example-Screenshots/6.x.x/Example-macOS-Restart-Notification.png)
 
 ## Version Compatibility
 
-### `super` [version 6.x (currently in beta)](https://github.com/Macjutsu/super/releases/tag/6.0.0-rc1) supports:
+### `super` [version 6.x](https://github.com/Macjutsu/super/releases/tag/6.0.0-rc2) supports:
 - __macOS 15 through macOS 27__
 - __Mac computers with Apple Silicon__
 - __macOS update enforcement via local authentication and declarative device management (DDM)__

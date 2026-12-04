@@ -1,8 +1,8 @@
 # CHANGELOG
 
-## [6.0.0-rc1]
+## [6.0.0-rc2]
 
-2026-11-23
+2026-12-04
 
 ## Highlights (6.0.x)
 
@@ -25,16 +25,25 @@
 - Previously saved `super` 5.x.x __local__ authentication credentials are compatible with `super` 6.0.x.
 - __Previously saved `super` 5.x.x Jamf Pro API authentication credentials are not compatible with `super` 6.0.x and will be deleted from the system the first time `super` 6.0.x runs.__
 - __A major version number change (like 5.x.x to 6.x.x) indicates that previous command line options and managed preferences are not compatible with the newer version of `super`.__
-- Refer to [this spreadsheet (tab-separated values) for migrating `super` command line options](https://github.com/Macjutsu/super/blob/6.0.0-rc1/Super-Friends/super-migration-options-6.0.x.tsv).
-- Refer to [this spreadsheet (tab-separated values) for migrating `super` managed preferences](https://github.com/Macjutsu/super/blob/6.0.0-rc1/Super-Friends/super-migration-managed-preferences-6.0.x.tsv).
-- Updated [example MDM configuration profiles](https://github.com/Macjutsu/super/tree/6.0.0-rc1/Example-MDM).
-- Updated additional [Super-Friends assets](https://github.com/Macjutsu/super/tree/6.0.0-rc1/Super-Friends).
+- Refer to [this spreadsheet (tab-separated values) for migrating `super` command line options](https://github.com/Macjutsu/super/blob/6.0.0-rc2/Super-Friends/super-migration-options-6.0.x.tsv).
+- Refer to [this spreadsheet (tab-separated values) for migrating `super` managed preferences](https://github.com/Macjutsu/super/blob/6.0.0-rc2/Super-Friends/super-migration-managed-preferences-6.0.x.tsv).
+- Updated [example MDM configuration profiles](https://github.com/Macjutsu/super/tree/6.0.0-rc2/Example-MDM).
+- Updated additional [Super-Friends assets](https://github.com/Macjutsu/super/tree/6.0.0-rc2/Super-Friends).
 
-### Known Issues (6.0.0-rc1)
+### Known Issues (6.0.x)
 
 - __The `super` installer package is not yet notarized by Apple. This should not present a problem for most managed deployment workflows, but downloaded `super` packages may fail when installed manually due to file system quarantine. Removing the file quarantine attribute will resolve this issue.__
 - The [MacAdmins SOFA](https://sofa.macadmins.io) Apple Beta feed technically exists, but it is not currently being updated by the SOFA project. Thus, systems enrolled in a macOS beta program cannot take advantage of this resource.
 - There are currently no publicly available [Background Security Improvement (BSI, formerly named Rapid Security Response) updates](https://support.apple.com/en-us/102657) for any version of macOS. As such, production BSI update workflows have not been validated.
+
+### Specific Changes (6.0.0-rc2)
+
+- __Note that this subsection covers only specific changes from 6.0.0-rc1 to 6.0.0-rc2. Please refer to [other sections of the CHANGELOG](https://github.com/Macjutsu/super/blob/6.0.0-rc2/CHANGELOG.md) for full details of all the changes.__
+- New `--schedule-zero-date-disable-sofa` option prevents the workflow from setting the zero dates based on MacAdmins SOFA-derived release dates. Instead, the zero date is based on the workflow start date (this was the default behavior in previous versions of `super`).
+- Restored missing deadline notifications for Non-System and Safari workflow targets. (Thanks to @anthmgb for spotting this.)
+- Resolved an issue that ignored the user's selection from the deferral timer menu. (Thanks to @assirocknroll for the assist.)
+- Resolved an issue that could cause duplicate macOS version numbers to appear in the workflow target name. (Thanks to @team-hardware-alzura for the assist.)
+- As always, countless logging refinements and typo corrections. (Mostly courtesy of Claude.)
 
 ### Specific Changes (6.0.0-rc1)
 

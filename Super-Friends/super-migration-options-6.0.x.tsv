@@ -48,6 +48,8 @@ YES	--schedule-workflow-active=DAY:hh:mm-hh:mm,DAY:hh:mm-hh:mm,etc...	--schedule
 YES	--schedule-deferred-start-file=/local/path	--schedule-deferred-start-file=/local/path	N/A	N/A	N/A
 YES	--schedule-deferred-start-days=number	--schedule-deferred-start-days=number	N/A	N/A	N/A
 YES	--schedule-automatic-download-max-days=number	N/A	N/A	N/A	N/A
+YES	--schedule-zero-date-disable-sofa	N/A	N/A	N/A	N/A
+YES	--schedule-zero-date-disable-sofa-off	N/A	N/A	N/A	N/A
 YES	--schedule-zero-date-manual=YYYY-MM-DD:hh:mm	--schedule-zero-date-manual=YYYY-MM-DD:hh:mm	--schedule-zero-date-manual=YYYY-MM-DD:hh:mm	--workflow-zero-date-manual=YYYY-MM-DD:hh:mm	--zero-day=YYYY-MM-DD:hh:mm
 YES	--scheduled-install-days=number	--scheduled-install-days=number	--scheduled-install-days=number	N/A	N/A
 YES	--scheduled-install-date=YYYY-MM-DD:hh:mm	--scheduled-install-date=YYYY-MM-DD:hh:mm	--scheduled-install-date=YYYY-MM-DD:hh:mm	N/A	N/A
