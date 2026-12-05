@@ -5364,7 +5364,7 @@ check_deadlines_days_date() {
 	
 	# If needed adjust the ${deadline_epoch} for the ${schedule_workflow_active} option and also write to log.
 	if [[ -n "${schedule_workflow_active}" ]] && [[ -n "${deadline_epoch}" ]]; then
-		if [[ "${deadline_date_status}" != "FALSE" ]] && [[ "${deadline_date_status}" != "FALSE" ]]; then
+		if [[ "${deadline_days_status}" != "FALSE" ]] || [[ "${deadline_date_status}" != "FALSE" ]]; then
 			log_super "Warning: The past due deadline is overriding the schedule workflow active option."
 		elif [[ -n "${deadline_date_epoch}" ]] && [[ $(date -r "${deadline_epoch}" +%H:%M) != "00:00" ]]; then
 			log_super "Warning: The manually set deadline date option that also includes a specific time is overriding the schedule workflow active option."
