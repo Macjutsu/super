@@ -6643,6 +6643,25 @@ workflow_check_software_status() {
 # MARK: *** Update & Upgrade Downloads ***
 ################################################################################
 
+# Normalize a macOS MSU version for numeric compare (27 == 27.0 == 27.0.0).
+# Strips a trailing ProductVersionExtra ("15.6.1 a") so compare stays on the number.
+# Scope: prepare/download validation only.
+normalize_msu_macos_version_for_compare() {
+	local msu_macos_version_normalize_input="${1}"
+	[[ -z "${msu_macos_version_normalize_input}" || "${msu_macos_version_normalize_input}" == "FALSE" ]] && echo "" && return 0
+	msu_macos_version_normalize_input="${msu_macos_version_normalize_input%% *}"
+	echo "${msu_macos_version_normalize_input}" | awk -F'.' '{printf "%02d%02d%02d", $1+0, $2+0, $3+0}'
+}
+
+# Return true if two macOS MSU version strings are numerically equivalent.
+msu_macos_versions_equivalent() {
+	local msu_macos_version_normalize_a
+	local msu_macos_version_normalize_b
+	msu_macos_version_normalize_a="$(normalize_msu_macos_version_for_compare "${1}")"
+	msu_macos_version_normalize_b="$(normalize_msu_macos_version_for_compare "${2}")"
+	[[ -n "${msu_macos_version_normalize_a}" && -n "${msu_macos_version_normalize_b}" && "${msu_macos_version_normalize_a}" == "${msu_macos_version_normalize_b}" ]]
+}
+
 # This function checks for a downloaded and prepared softwareupdate macOS update/upgrade cache and sets ${msu_macos_downloaded_version}, ${msu_macos_downloaded_version_extra} and ${msu_macos_downloaded_build} accordingly.
 check_msu_macos_download() {
 	msu_macos_downloaded_version="FALSE"
@@ -6789,10 +6808,10 @@ workflow_check_download_status() {
 		
 		# If an MSU macOS version is cached then determine if it's valid.
 		if [[ "${msu_macos_downloaded_version}" != "FALSE" ]]; then
-			if [[ "${msu_macos_downloaded_version}" == "${msu_macos_version}" ]] && [[ -z "${msu_macos_label_downloaded}" ]]; then
+			if msu_macos_versions_equivalent "${msu_macos_downloaded_version}" "${msu_macos_version}" && [[ -z "${msu_macos_label_downloaded}" ]]; then
 				msu_macos_label_downloaded="${msu_macos_label}" && set_pref_main "MacOSMSULabelDownloaded" "${msu_macos_label}"
 			fi
-			if [[ "${msu_macos_downloaded_version}" != "${msu_macos_version}" ]]; then
+			if ! msu_macos_versions_equivalent "${msu_macos_downloaded_version}" "${msu_macos_version}"; then
 				log_super "Warning: Previously downloaded macOS update/upgrade version ${msu_macos_downloaded_version} doesn't match workflow target version ${msu_macos_version}."
 				msu_macos_download_required="TRUE"
 				msu_macos_download_error="TRUE"
@@ -6933,7 +6952,7 @@ download_macos_msu() {
 	if [[ "${download_msu_macos_start_error}" == "FALSE" ]] && [[ "${download_msu_macos_start_timeout}" == "FALSE" ]] && [[ "${download_msu_macos_timeout_error}" == "FALSE" ]]; then
 		local download_msu_macos_validation_error="TRUE"
 		check_msu_macos_download
-		[[ "${msu_macos_downloaded_version}" == "${msu_macos_version}" ]] && download_msu_macos_validation_error="FALSE"
+		msu_macos_versions_equivalent "${msu_macos_downloaded_version}" "${msu_macos_version}" && download_msu_macos_validation_error="FALSE"
 	fi
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: download_msu_macos_validation_error is: ${download_msu_macos_validation_error}"
 	
