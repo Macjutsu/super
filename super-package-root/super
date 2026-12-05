@@ -6308,10 +6308,12 @@ workflow_check_software_status() {
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: msu_ddm_enforcement_macos_target_fire_epoch: ${msu_ddm_enforcement_macos_target_fire_epoch}"
 	
 	# If (no errors) there are available items then collect the ${msu_list} and parse to create ${msu_macos_major_upgrade}, ${msu_macos_minor_update}, and ${msu_non_system_array[]}.
+	local msu_list_fetched_this_run="FALSE"
 	if [[ "${workflow_check_software_status_error}" == "FALSE" ]]; then
 		# If required collect a new ${msu_list}.
 		if [[ "${check_software_status_required}" == "TRUE" ]] || [[ "${msu_list}" == "FALSE" ]] || [[ -z "${msu_list}" ]]; then
 			get_msu_list
+			msu_list_fetched_this_run="TRUE"
 			
 			# Error handling if softwareupdate is misbehaving.
 			if [[ "${get_msu_list_error}" == "TRUE" ]] || [[ "${get_msu_list_timeout}" == "TRUE" ]]; then
@@ -6636,7 +6638,12 @@ workflow_check_software_status() {
 			set_auto_launch_deferral
 		fi
 	else
-		set_pref_main "LastSuccessfulCheckDate" "$(date +%Y-%m-%d:%H:%M:%S)"
+		# Cache-only empty / "No new software" hits must not refresh LastSuccessfulCheckDate, or the age gate never fires.
+		if [[ "${msu_list_fetched_this_run}" != "TRUE" ]] && { [[ "${msu_list}" == "FALSE" ]] || [[ $(echo "${msu_list}" | grep -c 'No new software available.') -gt 0 ]]; }; then
+			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: Skipping LastSuccessfulCheckDate refresh for cached empty msu_list."
+		else
+			set_pref_main "LastSuccessfulCheckDate" "$(date +%Y-%m-%d:%H:%M:%S)"
+		fi
 	fi
 }
 
