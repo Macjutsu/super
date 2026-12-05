@@ -4502,6 +4502,7 @@ reset_schedule_zero_date() {
 	log_super "Status: Resetting any workflow dates."
 	delete_pref_main "ScheduleZeroDateAutomaticRelease"
 	delete_pref_main "ScheduleZeroDateAutomaticStart"
+	delete_pref_main "ScheduleZeroDateAutomaticReleaseFailover"
 	delete_pref_main "DeadlineDaysFocusDate"
 	delete_pref_main "DeadlineDaysSoftDate"
 	delete_pref_main "DeadlineDaysHardDate"
