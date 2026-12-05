@@ -7520,19 +7520,19 @@ install_macos_msu() {
 	while read -t "${install_msu_macos_timeout_seconds}" -r log_line; do
 		# log_super "Debug Mode: Function ${FUNCNAME[0]}: log_line is:\n${log_line}"
 		if [[ $(echo "${log_line}" | grep -c "Can’t connect") -gt 0 ]] || [[ $(echo "${log_line}" | grep -c "Couldn't communicate") -gt 0 ]]; then
-			download_msu_macos_start_error="CONNECT"
+			install_msu_macos_start_error="CONNECT"
 			break
 		elif [[ $(echo "${log_line}" | grep -c 'No such update') -gt 0 ]]; then
-			download_msu_macos_start_error="NOUPDATE"
+			install_msu_macos_start_error="NOUPDATE"
 			break
 		elif [[ $(echo "${log_line}" | grep -c 'Not enough free disk space') -gt 0 ]]; then
-			download_msu_macos_start_error="SPACE"
+			install_msu_macos_start_error="SPACE"
 			break
 		elif [[ $(echo "${log_line}" | grep -c 'Failed to authenticate') -gt 0 ]]; then
-			download_msu_macos_start_error="AUTH"
+			install_msu_macos_start_error="AUTH"
 			break
 		elif [[ $(echo "${log_line}" | grep -c 'Failed to download') -gt 0 ]]; then
-			download_msu_macos_start_error="FAILED"
+			install_msu_macos_start_error="FAILED"
 			break
 		elif [[ $(echo "${log_line}" | grep -c 'Downloading') -gt 0 ]] && [[ "${install_msu_macos_phase}" == "START" ]]; then
 			msu_macos_title_downloaded="${log_line/Downloading /}"
