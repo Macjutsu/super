@@ -9311,7 +9311,8 @@ set_deferral_menu() {
 				deferral_timer_menu_display_array[array_index]="${DISPLAY_STRING_DEFER} 1 ${DISPLAY_STRING_HOUR}"
 			elif [[ ${deferral_timer_menu_minutes_array[array_index]} -gt 60 ]] && [[ ${deferral_timer_menu_minutes_array[array_index]} -lt 120 ]]; then
 				deferral_timer_menu_display_array[array_index]="${DISPLAY_STRING_DEFER} 1 ${DISPLAY_STRING_HOUR} ${DISPLAY_STRING_AND} $((deferral_timer_menu_minutes_array[array_index] - 60)) ${DISPLAY_STRING_MINUTES}"
-			elif [[ ${deferral_timer_menu_minutes_array[array_index]} -ge 120 ]] && [[ ${deferral_timer_menu_minutes_array[array_index]} -lt 1440 ]] && [[ $deferral_timer_days_away -lt 1 ]]; then
+			# Keep hour labels for <24h even when the landing time is after midnight (days_away == 1).
+			elif [[ ${deferral_timer_menu_minutes_array[array_index]} -ge 120 ]] && [[ ${deferral_timer_menu_minutes_array[array_index]} -lt 1440 ]]; then
 				[[ $((deferral_timer_menu_minutes_array[array_index] % 60)) -eq 0 ]] && deferral_timer_menu_display_array[array_index]="${DISPLAY_STRING_DEFER} $((deferral_timer_menu_minutes_array[array_index] / 60)) ${DISPLAY_STRING_HOURS}"
 				[[ $((deferral_timer_menu_minutes_array[array_index] % 60)) -ne 0 ]] && deferral_timer_menu_display_array[array_index]="${DISPLAY_STRING_DEFER} $((deferral_timer_menu_minutes_array[array_index] / 60)) ${DISPLAY_STRING_HOURS} ${DISPLAY_STRING_AND} $((deferral_timer_menu_minutes_array[array_index] % 60)) ${DISPLAY_STRING_MINUTES}"
 			elif [[ $deferral_timer_days_away -eq 1 ]]; then
@@ -9352,7 +9353,8 @@ set_deferral_button() {
 		display_string_defer_button="${DISPLAY_STRING_DEFER} 1 ${DISPLAY_STRING_HOUR}"
 	elif [[ $deferral_timer_minutes -gt 60 ]] && [[ $deferral_timer_minutes -lt 120 ]]; then
 		display_string_defer_button="${DISPLAY_STRING_DEFER} 1 ${DISPLAY_STRING_HOUR} ${DISPLAY_STRING_AND} $((deferral_timer_minutes - 60)) ${DISPLAY_STRING_MINUTES}"
-	elif [[ $deferral_timer_minutes -ge 120 ]] && [[ $deferral_timer_minutes -lt 1440 ]] && [[ $deferral_timer_days_away -lt 1 ]]; then
+	# Keep hour labels for <24h even when the landing time is after midnight (days_away == 1).
+	elif [[ $deferral_timer_minutes -ge 120 ]] && [[ $deferral_timer_minutes -lt 1440 ]]; then
 		[[ $((deferral_timer_minutes % 60)) -eq 0 ]] && display_string_defer_button="${DISPLAY_STRING_DEFER} $((deferral_timer_minutes / 60)) ${DISPLAY_STRING_HOURS}"
 		[[ $((deferral_timer_minutes % 60)) -ne 0 ]] && display_string_defer_button="${DISPLAY_STRING_DEFER} $((deferral_timer_minutes / 60)) ${DISPLAY_STRING_HOURS} ${DISPLAY_STRING_AND} $((deferral_timer_minutes % 60)) ${DISPLAY_STRING_MINUTES}"
 	elif [[ $deferral_timer_days_away -eq 1 ]]; then
