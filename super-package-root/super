@@ -6992,6 +6992,42 @@ download_macos_msu() {
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_download_macos_auth_required is: ${workflow_download_macos_auth_required}"
 }
 
+# Echo http://host:port for the lowest-rank healthy shared Content Cache, or empty if none.
+# Used by mist download installer only; mist list does not support --caching-server. HTTP only (not HTTPS).
+# Sample AssetCacheLocatorUtil line:
+# 192.168.10.105:49268, rank 2, not favored, healthy, guid …; … shared caching: yes
+get_mist_cache_server() {
+	[[ ! -x "/usr/bin/AssetCacheLocatorUtil" ]] && return 0
+	local cache_output
+	cache_output=$(/usr/bin/AssetCacheLocatorUtil 2>&1) || true
+	[[ -z "${cache_output}" ]] && return 0
+
+	local best_hostport=""
+	local best_rank=999999
+	local cache_line hostport rank
+	while IFS= read -r cache_line; do
+		if [[ "${cache_line}" =~ ([A-Za-z0-9._-]+):([0-9]+),\ rank[[:space:]]+([0-9]+) ]]; then
+			hostport="${BASH_REMATCH[1]}:${BASH_REMATCH[2]}"
+			rank="${BASH_REMATCH[3]}"
+			# " healthy," avoids matching "unhealthy".
+			[[ "${cache_line}" != *" healthy,"* ]] && continue
+			[[ "${cache_line}" != *"shared caching: yes"* ]] && continue
+			if [[ $rank -lt $best_rank ]]; then
+				best_rank=$rank
+				best_hostport="${hostport}"
+			fi
+		fi
+	done <<< "${cache_output}"
+
+	# Verbose logs go to stderr: log_super writes to stdout, which callers capture as the server URL.
+	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: best_hostport is: ${best_hostport}" >&2
+	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: best_rank is: ${best_rank}" >&2
+	if [[ -n "${best_hostport}" ]]; then
+		echo "http://${best_hostport}"
+	fi
+	return 0
+}
+
 # Download macOS installer via ${MIST_CLI_BINARY}, and also save responses to ${SUPER_LOG}, ${INSTALLER_WORKFLOW_LOG}, and ${SUPER_MAIN_PLIST}.
 download_macos_installer() {
 	# If ${test_mode} then it's not necessary to continue this function.
@@ -7011,11 +7047,20 @@ download_macos_installer() {
 	log_installer "**** S.U.P.E.R.M.A.N. ${SUPER_VERSION} - DOWNLOAD ${installer_macos_title} ${installer_macos_version}-${installer_macos_build} INSTALLER APP START ****"
 	
 	# Background the ${MIST_CLI_BINARY} download process and send to ${INSTALLER_WORKFLOW_LOG}.
+	# Pass --caching-server before <search-string> (mist options must precede positionals; see #351).
+	local mist_cache_server && mist_cache_server="$(get_mist_cache_server)"
+	local mist_cache_args=()
+	if [[ -n "${mist_cache_server}" ]]; then
+		log_super "mist-cli Status: Using Apple Content Caching server ${mist_cache_server}."
+		mist_cache_args=(--caching-server "${mist_cache_server}")
+	else
+		log_super "mist-cli Status: No Apple Content Caching server found; downloading without cache."
+	fi
 	if [[ "${system_macos_beta_enrollment}" == "FALSE" ]]; then
-		"${MIST_CLI_BINARY}" download installer --force --no-ansi --output-directory "/Applications" --compatible "${installer_macos_build}" application --application-name "Install %NAME%.app" >> "${INSTALLER_WORKFLOW_LOG}" 2>&1 &
+		"${MIST_CLI_BINARY}" download installer --force --no-ansi --output-directory "/Applications" --compatible "${mist_cache_args[@]}" "${installer_macos_build}" application --application-name "Install %NAME%.app" >> "${INSTALLER_WORKFLOW_LOG}" 2>&1 &
 		local download_installer_macos_mist_pid="$!"
 	else # macOS beta workflow.
-		"${MIST_CLI_BINARY}" download installer --force --no-ansi --output-directory "/Applications" --compatible --include-betas "${installer_macos_build}" application --application-name "Install %NAME%.app" >> "${INSTALLER_WORKFLOW_LOG}" 2>&1 &
+		"${MIST_CLI_BINARY}" download installer --force --no-ansi --output-directory "/Applications" --compatible --include-betas "${mist_cache_args[@]}" "${installer_macos_build}" application --application-name "Install %NAME%.app" >> "${INSTALLER_WORKFLOW_LOG}" 2>&1 &
 		local download_installer_macos_mist_pid="$!"
 	fi
 	
