@@ -4680,10 +4680,12 @@ set_schedule_workflow_active_adjustments() {
 		
 		# If needed, find future ${schedule_workflow_active} time frames by looping through 7 weekdays in reverse from the deadline day and set ${schedule_workflow_active_match_start_epochs_array[*]} accordingly.
 		if [[ -z "${schedule_workflow_active_match_start_epochs_array[*]}" ]]; then
-			local deadline_weekday && deadline_weekday="$(date -j -f %s "${deadline_epoch_temp}" +%a | tr '[:lower:]' '[:upper:]')"
-			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deadline_weekday: ${deadline_weekday}"
+			local deadline_weekday
 			for ((counter=0; counter<6; ++counter)); do
 				if [[ $((deadline_days_away - counter)) -ge 1 ]]; then
+					# Recompute weekday for this reverse-day offset (frozen weekday only matches that same prefix).
+					deadline_weekday="$(date -v+$((deadline_days_away - counter))d +%a | tr '[:lower:]' '[:upper:]')"
+					[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deadline_weekday: ${deadline_weekday}"
 					for schedule_workflow_active_time_frame in "${schedule_workflow_active_array[@]}"; do
 						[[ "${schedule_workflow_active_time_frame:0:3}" == "${deadline_weekday}" ]] && schedule_workflow_active_match_start_epochs_array+=($(date -j -v+$((deadline_days_away - counter))d -v"${schedule_workflow_active_time_frame:4:2}"H -v"${schedule_workflow_active_time_frame:7:2}"M -v00S +%s))
 					done
@@ -4770,11 +4772,13 @@ set_schedule_workflow_active_adjustments() {
 		# If needed, find future ${schedule_workflow_active} time frames by looping through 7 weekdays in reverse from the scheduled day and set ${schedule_workflow_active_match_start_epochs_array[*]} accordingly.
 		if [[ -z "${schedule_workflow_active_match_start_epochs_array[*]}" ]]; then
 			local workflow_scheduled_install_days_away && workflow_scheduled_install_days_away=$((($(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_install:0:10}:23:23:59" +%s) - $(date -v+0d -v0H -v0M -v0S +%s)) / 86400))
-			local workflow_scheduled_install_weekday && workflow_scheduled_install_weekday="$(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_install}:00" +%a | tr '[:lower:]' '[:upper:]')"
+			local workflow_scheduled_install_weekday
 			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_days_away: ${workflow_scheduled_install_days_away}"
-			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_weekday: ${workflow_scheduled_install_weekday}"
 			for ((counter=0; counter<6; ++counter)); do
 				if [[ $((workflow_scheduled_install_days_away - counter)) -ge 1 ]]; then
+					# Recompute weekday for this reverse-day offset (frozen weekday only matches that same prefix).
+					workflow_scheduled_install_weekday="$(date -v+$((workflow_scheduled_install_days_away - counter))d +%a | tr '[:lower:]' '[:upper:]')"
+					[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_weekday: ${workflow_scheduled_install_weekday}"
 					for schedule_workflow_active_time_frame in "${schedule_workflow_active_array[@]}"; do
 						[[ "${schedule_workflow_active_time_frame:0:3}" == "${workflow_scheduled_install_weekday}" ]] && schedule_workflow_active_match_start_epochs_array+=($(date -j -v+$((workflow_scheduled_install_days_away - counter))d -v"${schedule_workflow_active_time_frame:4:2}"H -v"${schedule_workflow_active_time_frame:7:2}"M -v00S +%s))
 					done
@@ -4828,11 +4832,13 @@ set_schedule_workflow_active_adjustments() {
 		
 		# If needed, find future ${schedule_workflow_active} time frames by looping through 7 weekdays in reverse from the scheduled day and set ${schedule_workflow_active_match_start_epochs_array[*]} accordingly.
 		if [[ "${scheduled_install_user_choice_match}" == "FALSE" ]]; then
-			local workflow_scheduled_install_weekday && workflow_scheduled_install_weekday="$(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_install}:00" +%a | tr '[:lower:]' '[:upper:]')"
+			local workflow_scheduled_install_weekday
 			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_days_away: ${workflow_scheduled_install_days_away}"
-			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_weekday: ${workflow_scheduled_install_weekday}"
 			for ((counter=0; counter<6; ++counter)); do
 				if [[ $((workflow_scheduled_install_days_away - counter)) -ge 0 ]]; then
+					# Recompute weekday for this reverse-day offset (frozen weekday only matches that same prefix).
+					workflow_scheduled_install_weekday="$(date -v+$((workflow_scheduled_install_days_away - counter))d +%a | tr '[:lower:]' '[:upper:]')"
+					[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_weekday: ${workflow_scheduled_install_weekday}"
 					for schedule_workflow_active_time_frame in "${schedule_workflow_active_array[@]}"; do
 						if [[ "${schedule_workflow_active_time_frame:0:3}" == "${workflow_scheduled_install_weekday}" ]]; then
 							schedule_workflow_active_match_start_epoch=$(date -j -v+$((workflow_scheduled_install_days_away - counter))d -v"${schedule_workflow_active_time_frame:4:2}"H -v"${schedule_workflow_active_time_frame:7:2}"M -v00S +%s)
