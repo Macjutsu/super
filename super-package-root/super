@@ -5221,9 +5221,10 @@ check_deadlines_days_date() {
 	
 	# Evaluate days deadlines and set ${deadline_days_status} and ${deadline_days_epoch}.
 	if [[ -n "${deadline_days_focus}" ]]; then
-		local deadline_days_focus_date && deadline_days_focus_date=$(date -r $((schedule_zero_date_epoch + (deadline_days_focus * 86400))) +%Y-%m-%d)
+		# Keep zero-date HH:MM (not midnight); -v+Nd from schedule_zero_date_epoch is DST-safe.
+		local deadline_days_focus_epoch && deadline_days_focus_epoch=$(date -r "${schedule_zero_date_epoch}" -v+"${deadline_days_focus}"d +%s)
+		local deadline_days_focus_date && deadline_days_focus_date=$(date -r "${deadline_days_focus_epoch}" +%Y-%m-%d)
 		set_pref_main "DeadlineDaysFocusDate" "${deadline_days_focus_date}"
-		local deadline_days_focus_epoch && deadline_days_focus_epoch=$(date -j -f %Y-%m-%d:%H:%M:%S "${deadline_days_focus_date}:00:00:00" +%s)
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deadline_days_focus_epoch: ${deadline_days_focus_epoch}"
 		if [[ $deadline_days_focus_epoch -lt $workflow_time_epoch ]]; then
 			log_super "Status: Focus days deadline of ${deadline_days_focus_date} (${deadline_days_focus} day(s) after ${schedule_zero_date}) has passed."
@@ -5242,9 +5243,9 @@ check_deadlines_days_date() {
 		fi
 	fi
 	if [[ -n "${deadline_days_soft}" ]]; then
-		local deadline_days_soft_date && deadline_days_soft_date=$(date -r $((schedule_zero_date_epoch + (deadline_days_soft * 86400))) +%Y-%m-%d)
+		local deadline_days_soft_epoch && deadline_days_soft_epoch=$(date -r "${schedule_zero_date_epoch}" -v+"${deadline_days_soft}"d +%s)
+		local deadline_days_soft_date && deadline_days_soft_date=$(date -r "${deadline_days_soft_epoch}" +%Y-%m-%d)
 		set_pref_main "DeadlineDaysSoftDate" "${deadline_days_soft_date}"
-		local deadline_days_soft_epoch && deadline_days_soft_epoch=$(date -j -f %Y-%m-%d:%H:%M:%S "${deadline_days_soft_date}:00:00:00" +%s)
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deadline_days_soft_epoch: ${deadline_days_soft_epoch}"
 		if [[ $deadline_days_soft_epoch -lt $workflow_time_epoch ]]; then
 			log_super "Status: Soft days deadline of ${deadline_days_soft_date} (${deadline_days_soft} day(s) after ${schedule_zero_date}) has passed."
@@ -5263,9 +5264,9 @@ check_deadlines_days_date() {
 		fi
 	fi
 	if [[ -n "${deadline_days_hard}" ]]; then
-		local deadline_days_hard_date && deadline_days_hard_date=$(date -r $((schedule_zero_date_epoch + (deadline_days_hard * 86400))) +%Y-%m-%d)
+		local deadline_days_hard_epoch && deadline_days_hard_epoch=$(date -r "${schedule_zero_date_epoch}" -v+"${deadline_days_hard}"d +%s)
+		local deadline_days_hard_date && deadline_days_hard_date=$(date -r "${deadline_days_hard_epoch}" +%Y-%m-%d)
 		set_pref_main "DeadlineDaysHardDate" "${deadline_days_hard_date}"
-		local deadline_days_hard_epoch && deadline_days_hard_epoch=$(date -j -f %Y-%m-%d:%H:%M:%S "${deadline_days_hard_date}:00:00:00" +%s)
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deadline_days_hard_epoch: ${deadline_days_hard_epoch}"
 		if [[ $deadline_days_hard_epoch -lt $workflow_time_epoch ]]; then
 			log_super "Status: Hard days deadline of ${deadline_days_hard_date} (${deadline_days_hard} day(s) after ${schedule_zero_date}) has passed."
