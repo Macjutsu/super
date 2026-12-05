@@ -7979,11 +7979,15 @@ workflow_install_no_user() {
 	else # Workflows when there are no macOS updates/upgrades.
 		if [[ "${workflow_restart_without_updates}" == "TRUE" ]]; then # If requested, restart without updates.
 			[[ -n "${install_jamf_policy_triggers}" ]] && run_jamf_pro_policy_triggers
-			workflow_restart_validate_active="TRUE"
-			set_pref_main "WorkflowRestartValidate" "RESTART"
-			[[ "${workflow_scheduled_install_active}" == "TRUE" ]] && delete_pref_main "WorkflowScheduledInstall" && delete_pref_main "WorkflowScheduledInstallNow"
-			log_super_audit "Status: Restarting computer in one minute..."
-			shutdown -o -r +1 > /dev/null 2>&1 & disown -a
+			if [[ "${test_mode}" != "TRUE" ]]; then
+				workflow_restart_validate_active="TRUE"
+				set_pref_main "WorkflowRestartValidate" "RESTART"
+				[[ "${workflow_scheduled_install_active}" == "TRUE" ]] && delete_pref_main "WorkflowScheduledInstall" && delete_pref_main "WorkflowScheduledInstallNow"
+				log_super_audit "Status: Restarting computer in one minute..."
+				shutdown -o -r +1 > /dev/null 2>&1 & disown -a
+			else # Test mode.
+				log_super "Test Mode: Skipping the restart without updates workflow."
+			fi
 		else # Option to restart without updates is not enabled.
 			if [[ "${install_jamf_policy_triggers_without_restarting}" == "TRUE" ]] && [[ -n "${install_jamf_policy_triggers}" ]]; then
 				run_jamf_pro_policy_triggers
