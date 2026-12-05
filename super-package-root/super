@@ -5511,6 +5511,8 @@ check_deadlines_count() {
 			elif [[ "${test_mode}" == "TRUE" ]] || { [[ "${installer_macos_download_required}" != "TRUE" ]] && [[ "${msu_macos_download_required}" != "TRUE" ]]; }; then
 				local deadline_counter_focus_current=$((deadline_counter_focus_previous + 1))
 				set_pref_main "DeadlineCounterFocus" "${deadline_counter_focus_current}"
+			else # Download still required: do not increment, but still evaluate the existing counter.
+				local deadline_counter_focus_current="${deadline_counter_focus_previous}"
 			fi
 			if [[ $deadline_counter_focus_current -ge $deadline_count_focus ]]; then
 				log_super "Status: Focus maximum deferral count of ${deadline_count_focus} has passed."
@@ -5535,6 +5537,8 @@ check_deadlines_count() {
 			elif [[ "${test_mode}" == "TRUE" ]] || { [[ "${installer_macos_download_required}" != "TRUE" ]] && [[ "${msu_macos_download_required}" != "TRUE" ]]; }; then
 				local deadline_counter_soft_current=$((deadline_counter_soft_previous + 1))
 				set_pref_main "DeadlineCounterSoft" "${deadline_counter_soft_current}"
+			else # Download still required: do not increment, but still evaluate the existing counter.
+				local deadline_counter_soft_current="${deadline_counter_soft_previous}"
 			fi
 			if [[ $deadline_counter_soft_current -ge $deadline_count_soft ]]; then
 				log_super "Status: Soft maximum deferral count of ${deadline_count_soft} has passed."
@@ -5556,6 +5560,8 @@ check_deadlines_count() {
 			elif [[ "${test_mode}" == "TRUE" ]] || { [[ "${installer_macos_download_required}" != "TRUE" ]] && [[ "${msu_macos_download_required}" != "TRUE" ]]; }; then
 				local deadline_counter_hard_current=$((deadline_counter_hard_previous + 1))
 				set_pref_main "DeadlineCounterHard" "${deadline_counter_hard_current}"
+			else # Download still required: do not increment, but still evaluate the existing counter.
+				local deadline_counter_hard_current="${deadline_counter_hard_previous}"
 			fi
 			if [[ $deadline_counter_hard_current -ge $deadline_count_hard ]]; then
 				log_super "Status: Hard maximum deferral count of ${deadline_count_hard} has passed."
