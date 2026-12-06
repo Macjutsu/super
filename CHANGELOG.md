@@ -43,6 +43,7 @@
 - Restored missing deadline notifications for Non-System and Safari workflow targets. (Thanks to @anthmgb for spotting this.)
 - Resolved an issue that ignored the user's selection from the deferral timer menu. (Thanks to @assirocknroll for the assist.)
 - Resolved an issue that could cause duplicate macOS version numbers to appear in the workflow target name. (Thanks to @team-hardware-alzura for the assist.)
+- Restored sticky `SuperStatus` (`log_status`) while the insufficient storage, power required, and user authentication dialogs are open (`Running: Dialog …`). On dialog timeout/failure, prefer a cause-specific `Pending:` / `Inactive Error:` SuperStatus (storage, power, or authentication) instead of only the generic workflow-failed string. (Thanks to @ofirgalcon.)
 - As always, countless logging refinements and typo corrections. (Mostly courtesy of Claude.)
 
 ### Specific Changes (6.0.0-rc1)
