@@ -72,7 +72,7 @@ show_usage() {
   [--deferral-timer-workflow-relaunch=minutes]  [--deferral-timer-reset-all]
   
   Scheduling Options:
-  [--schedule-workflow-active=DAY:hh:mm-hh:mm,DAY:hh:mm-hh:mm,etc...]
+  [--schedule-workflow-active=DAY[:hh:mm-hh:mm],DAY[:hh:mm-hh:mm],etc...]
   [--schedule-deferred-start-file=/local/path]
   [--schedule-deferred-start-days=number]
   [--schedule-zero-date-release]  [--schedule-zero-date-release-off]
@@ -717,6 +717,23 @@ set_defaults() {
 	readonly REGEX_HTTPS
 	REGEX_WORKFLOW_OPTIONS="^ALWAYS$|^DIALOG$|^DEADLINE$|^SCHEDULED$|^INSTALLNOW$|^ERROR$"
 	readonly REGEX_WORKFLOW_OPTIONS
+}
+
+# Expand weekday-only schedule entries to the existing full-day time range.
+normalize_schedule_workflow_active_days() {
+	local schedule_value="${1}"
+	local previous_ifs="${IFS}"
+	local -a schedule_frames
+	IFS=','
+	read -r -a schedule_frames <<<"${schedule_value}"
+	local index
+	for index in "${!schedule_frames[@]}"; do
+		if [[ "${schedule_frames[${index}]}" =~ ^(MON|TUE|WED|THU|FRI|SAT|SUN)$ ]]; then
+			schedule_frames[${index}]="${schedule_frames[${index}]}:00:00-23:59"
+		fi
+	done
+	printf '%s' "${schedule_frames[*]}"
+	IFS="${previous_ifs}"
 }
 
 # Collect input options and set associated parameters.
@@ -1825,13 +1842,14 @@ manage_parameter_options() {
 	fi
 	[[ -z "${schedule_workflow_active}" ]] && schedule_workflow_active=$(get_pref "ScheduleWorkflowActive")
 	if [[ -n "${schedule_workflow_active}" ]]; then
+		schedule_workflow_active=$(normalize_schedule_workflow_active_days "${schedule_workflow_active}")
 		previous_ifs="${IFS}"
 		IFS=','
 		read -r -a schedule_workflow_active_array <<<"${schedule_workflow_active}"
 		for schedule_workflow_active_time_frame in "${schedule_workflow_active_array[@]}"; do
 			{ [[ ! "${schedule_workflow_active_time_frame:0:3}" =~ ${REGEX_WEEKDAY} ]]; } && log_super "Parameter Error: Unrecognized --schedule-workflow-active weekday of ${schedule_workflow_active_time_frame:0:3}. The weekdays must be specified as MON|TUE|WED|THU|FRI|SAT|SUN." && parameter_error="TRUE"
 			{ [[ ! "${schedule_workflow_active_time_frame:4:11}" =~ ${REGEX_HOURS_MINUTES_RANGE} ]]; } && log_super "Parameter Error: Each --schedule-workflow-active time frame value must be formated in 24-hour time as hh:mm-hh:mm." && parameter_error="TRUE"
-			{ [[ ! "${schedule_workflow_active_time_frame}" =~ ${REGEX_SCHEDULE_WORKFLOW_ACITVE_TIME_FRAME} ]]; } && log_super "Parameter Error: Each --schedule-workflow-active weekday and time frame must be formated as DAY:hh:mm-hh:mm." && parameter_error="TRUE"
+			{ [[ ! "${schedule_workflow_active_time_frame}" =~ ${REGEX_SCHEDULE_WORKFLOW_ACITVE_TIME_FRAME} ]]; } && log_super "Parameter Error: Each --schedule-workflow-active entry must be formatted as DAY or DAY:hh:mm-hh:mm." && parameter_error="TRUE"
 		done
 		IFS="${previous_ifs}"
 	fi
