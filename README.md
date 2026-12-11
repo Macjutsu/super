@@ -14,23 +14,23 @@ S.U.P.E.R.M.A.N. (or just `super`) is open-source software that provides adminis
 
 __The `super` macOS update dialog with multiple customizations__
 
-![The `super` macOS update dialog with multiple customizations](https://raw.githubusercontent.com/Macjutsu/super/refs/heads/6.0.0-rc2/Example-Screenshots/6.x.x/Example-macOS-Update-Dialog.png)
+![The `super` macOS update dialog with multiple customizations](https://raw.githubusercontent.com/Macjutsu/super/refs/heads/6.0.0-rc3/Example-Screenshots/6.x.x/Example-macOS-Update-Dialog.png)
 
 __The `super` macOS update restart notification__
 
-![The `super` macOS update restart notification](https://raw.githubusercontent.com/Macjutsu/super/refs/heads/6.0.0-rc2/Example-Screenshots/6.x.x/Example-macOS-Restart-Notification.png)
+![The `super` macOS update restart notification](https://raw.githubusercontent.com/Macjutsu/super/refs/heads/6.0.0-rc3/Example-Screenshots/6.x.x/Example-macOS-Restart-Notification.png)
 
 ## Version Compatibility
 
-### `super` [version 6.x](https://github.com/Macjutsu/super/releases/tag/6.0.0-rc2) supports:
+### `super` [version 6.x](https://github.com/Macjutsu/super/releases/tag/6.0.0-rc3) supports:
 - __macOS 15 through macOS 27__
 - __Mac computers with Apple Silicon__
-- __macOS update enforcement via local authentication and declarative device management (DDM)__
+- __macOS update enforcement via local authentication or declarative device management (DDM)__
 
 ### `super` [version 5.1.x](https://github.com/Macjutsu/super/releases/tag/v5.1.2) supports:
 - __macOS 11 through macOS 26__
 - __Mac computers with Intel or Apple Silicon__
-- __macOS update enforcement via local authentication and mobile device management (MDM)__
+- __macOS update enforcement via local authentication or mobile device management (MDM)__
 
 ## Learn More
 
