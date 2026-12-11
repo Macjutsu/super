@@ -44,7 +44,7 @@ YES	--deferral-timer-focus=minutes	--deferral-timer-focus=minutes	--deferral-tim
 YES	--deferral-timer-error=minutes	--deferral-timer-error=minutes	--deferral-timer-error=minutes	--deferral-timer-error=minutes	--error-defer=seconds
 YES	--deferral-timer-workflow-relaunch=minutes	--deferral-timer-workflow-relaunch=minutes	--deferral-timer-workflow-relaunch=minutes	--deferral-timer-workflow-relaunch=minutes	--recheck-defer=seconds
 YES	--deferral-timer-reset-all	--deferral-timer-reset-all	--deferral-timer-reset-all	--deferral-timer-reset-all	--delete-deferrals
-YES	--schedule-workflow-active=DAY:hh:mm-hh:mm,DAY:hh:mm-hh:mm,etc...	--schedule-workflow-active=DAY:hh:mm-hh:mm,DAY:hh:mm-hh:mm,etc...	--schedule-workflow-active=DAY:hh:mm-hh:mm,DAY:hh:mm-hh:mm,etc...	N/A	N/A
+YES	--schedule-workflow-active=WEEKDAY,WEEKDAY:hh:mm-hh:mm,etc...	--schedule-workflow-active=DAY:hh:mm-hh:mm,DAY:hh:mm-hh:mm,etc...	--schedule-workflow-active=DAY:hh:mm-hh:mm,DAY:hh:mm-hh:mm,etc...	N/A	N/A
 YES	--schedule-deferred-start-file=/local/path	--schedule-deferred-start-file=/local/path	N/A	N/A	N/A
 YES	--schedule-deferred-start-days=number	--schedule-deferred-start-days=number	N/A	N/A	N/A
 YES	--schedule-automatic-download-max-days=number	N/A	N/A	N/A	N/A

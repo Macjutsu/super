@@ -9,8 +9,8 @@
 
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
 export LC_NUMERIC=C
-readonly SUPER_VERSION="6.0.0-rc2"
-readonly SUPER_DATE="2026-12-04"
+readonly SUPER_VERSION="6.0.0-rc3"
+readonly SUPER_DATE="2026-12-11"
 SUPER_USER_AGENT="super/${SUPER_VERSION} $(curl --version | head -1 | sed -e 's/curl /curl\//')" && readonly SUPER_USER_AGENT
 
 # MARK: *** Documentation ***
@@ -76,7 +76,7 @@ show_usage() {
   [--deferral-timer-workflow-relaunch=minutes]  [--deferral-timer-reset-all]
   
   Scheduling Options:
-  [--schedule-workflow-active=DAY:hh:mm-hh:mm,DAY:hh:mm-hh:mm,etc...]
+  [--schedule-workflow-active=WEEKDAY,WEEKDAY:hh:mm-hh:mm,etc...]
   [--schedule-deferred-start-file=/local/path]
   [--schedule-deferred-start-days=number]
   [--schedule-automatic-download-max-days=number]
@@ -191,7 +191,7 @@ show_usage() {
   <key>DeferralTimerError</key> <string>minutes</string>
   <key>DeferralTimerWorkflowRelaunch</key> <string>minutes</string>
   <key>ScheduleWorkflowActive</key>
-  <string>DAY:hh:mm-hh:mm,DAY:hh:mm-hh:mm,etc...</string>
+  <string>WEEKDAY,WEEKDAY:hh:mm-hh:mm,etc...</string>
   <key>ScheduleDeferredStartFile</key> <string>/local/path</string>
   <key>ScheduleDeferredStartDays</key> <string>number</string>
   <key>ScheduleAutomaticDownloadMaxDays</key> <string>number</string>
@@ -297,7 +297,7 @@ show_version() {
 	exit 0
 }
 
-# Output various configuration status to standard output.
+# Output various SOFA feed cache status to standard output.
 show_sofa_macos_feed_status() {
 	if [[ "${config_status_option}" != "TRUE" ]]; then
 		log_echo "**** S.U.P.E.R.M.A.N. ${SUPER_VERSION} - SOFA STATUS ****"
@@ -489,9 +489,11 @@ show_config_status() {
 		done
 	fi
 	
+	show_sofa_macos_feed_status
+	
 	log_super "\n**** Config Status: macOS software update settings information:"
 	check_msu_settings
-	[[ "${msu_ddm_enforcement_macos_target_version}" == "FALSE" ]] && [[ "${msu_ddm_enforcement_macos_target_time_epoch}" == "FALSE" ]] && log_super "DDM Status: No pending enforced macOS update declaration."
+	[[ -z "${msu_ddm_enforcement_macos_target_version}" ]] && [[ -z "${msu_ddm_enforcement_macos_target_time_epoch}" ]] && log_super "DDM Status: No pending enforced macOS update declaration."
 	
 	log_super "\n**** Config Status: Local cached macOS update/upgrade information:"
 	check_msu_macos_download
@@ -512,8 +514,6 @@ show_config_status() {
 	fi
 	IFS="${previous_ifs}"
 	
-	show_sofa_macos_feed_status
-	
 	if [[ -f "${MSU_DDM_STATE_PLIST}.plist" ]]; then
 		log_super "\n**** Config Status: Contents of the DECLARATIVE STATE software update settings file located at ${MSU_DDM_STATE_PLIST}.plist:"
 		defaults read "${MSU_DDM_STATE_PLIST}"
@@ -525,7 +525,7 @@ show_config_status() {
 		[[ $system_macos_version_major -ge 27 ]] && log_super "\n**** Config Error: Detected an unsupported (on macOS 27 and later) LEGACY CONFIGURATION PROFILE MANAGED software update settings file located at ${MSU_MANAGED_PLIST}.plist:"
 		[[ $system_macos_version_major -lt 27 ]] && log_super "\n**** Config Status: Contents of the LEGACY CONFIGURATION PROFILE MANAGED software update settings file located at ${MSU_MANAGED_PLIST}.plist:"
 		defaults read "${MSU_MANAGED_PLIST}"
-	elif [[ $system_macos_version_major -lt 27 ]]; then
+	else
 		log_super "\n**** Config Status: No LEGACY CONFIGURATION PROFILE MANAGED software update settings file in the expected location at ${MSU_MANAGED_PLIST}.plist."
 	fi
 	
@@ -533,8 +533,8 @@ show_config_status() {
 		[[ $system_macos_version_major -ge 27 ]] && log_super "\n**** Config Error: Detected an unsupported (on macOS 27 and later) LEGACY CONFIGURATION PROFILE MANAGED DEFERRAL settings file located at ${MSU_APPLICATION_ACCESS_MANAGED_PLIST}.plist:"
 		[[ $system_macos_version_major -lt 27 ]] && log_super "\n**** Config Status: Contents of the LEGACY CONFIGURATION PROFILE MANAGED DEFERRAL settings file located at ${MSU_APPLICATION_ACCESS_MANAGED_PLIST}.plist:"
 		defaults read "${MSU_APPLICATION_ACCESS_MANAGED_PLIST}"
-	elif [[ $system_macos_version_major -lt 27 ]]; then
-		log_super "\n**** Config Status: No LEGACY CONFIGURATION PROFILE MANAGED DEFERRAL update settings file in the expected location at ${MSU_APPLICATION_ACCESS_MANAGED_PLIST}.plist."
+	else
+		log_super "\n**** Config Status: No LEGACY CONFIGURATION PROFILE MANAGED DEFERRAL settings file in the expected location at ${MSU_APPLICATION_ACCESS_MANAGED_PLIST}.plist."
 	fi
 	
 	if [[ -f "${MSU_LOCAL_PLIST}.plist" ]]; then
@@ -1145,7 +1145,7 @@ set_internal_defaults() {
 	# A failover if a specific macOS 27 version icon can't be determined:
 	readonly DISPLAY_ICON_MACOS_BADGE_27="https://raw.githubusercontent.com/Macjutsu/Admin-Tools/5ce28e9b51a3959befb93c773128d01c8d6b37e5/Image-Assets/macOSBadge27.png"
 	
-	# A final failover if no macOS version icon can't be determined:
+	# A final failover if the macOS version icon can't be determined:
 	readonly FAILOVER_DISPLAY_ICON_MACOS_BADGE="/System/Library/PrivateFrameworks/SoftwareUpdate.framework/Versions/A/Resources/SoftwareUpdateNotificationManager.app/Contents/Resources/OSBadge.icns"
 	
 	# A failover if a specific macOS version more info URL can't be determined:
@@ -1171,6 +1171,7 @@ set_internal_defaults() {
 	readonly REGEX_HTTP_OK_STATUS="200|301|302|304|307|308"
 	readonly REGEX_HTTP_MDM_OK_STATUS="200|301|302|304|307|308|401|403"
 	readonly REGEX_WORKFLOW_OPTIONS="^ALWAYS$|^DIALOG$|^DEADLINE$|^SCHEDULED$|^INSTALLNOW$|^ERROR$"
+	readonly REGEX_NOTIFICATION_OPTIONS="^ALWAYS$|^DEADLINE$|^SCHEDULED$|^INSTALLNOW$|^ERROR$"
 }
 
 # Import external default parameters (constants) from ${SUPER_DEFAULT_PARAMETERS_JSON} but exit the super workflow if there are any errors.
@@ -1319,7 +1320,7 @@ get_pref_managed() {
 	return 1
 }
 
-# Gets the value of a preference by name ${1}. This searches for values in ${super_alternate_plist}, and ${SUPER_MAIN_PLIST}. The first found in this order is returned.
+# Gets the value of a preference by name ${1}. This searches for values in ${super_alternate_plist} and ${SUPER_MAIN_PLIST}. The first found in this order is returned.
 get_pref() {
 	[[ -n "${super_alternate_plist}" ]] && local preference_result && preference_result=$(defaults read "${super_alternate_plist}" "${1}" 2> /dev/null)
 	[[ -z "${preference_result}" ]] && local preference_result && preference_result=$(defaults read "${SUPER_MAIN_PLIST}" "${1}" 2> /dev/null)
@@ -1412,9 +1413,11 @@ manage_preference_resets() {
 		if [[ "${dialog_timeout_delete_all_option}" == "TRUE" ]]; then
 			log_super_audit "Status: Deleting all dialog timeout options in main preferences."
 			delete_pref_main "DialogTimeoutDefault"
-			delete_pref_main "DialogTimeoutUserChoice"
-			delete_pref_main "DialogTimeoutSoftDeadline"
+			delete_pref_main "DialogTimeoutUserOnboarding"
 			delete_pref_main "DialogTimeoutUserAuth"
+			delete_pref_main "DialogTimeoutUserChoice"
+			delete_pref_main "DialogTimeoutUserSchedule"
+			delete_pref_main "DialogTimeoutSoftDeadline"
 			delete_pref_main "DialogTimeoutInsufficientStorage"
 			delete_pref_main "DialogTimeoutPowerRequired"
 		fi
@@ -1463,7 +1466,7 @@ manage_preference_resets() {
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: config_delete_reset_workflow is: ${config_delete_reset_workflow}"
 }
 
-# Validate non-authentication parameters and if necessary modifications to local preferences. Any errors set ${parameter_error}.
+# Validate non-authentication parameters and if necessary make modifications to local preferences. Any errors set ${parameter_error}.
 manage_parameter_options() {
 	local previous_ifs="${IFS}"
 	local extract_date
@@ -1600,7 +1603,7 @@ manage_parameter_options() {
 					if [[ "${config_code_signature}" == "FALSE" ]] || [[ $(echo "${get_config_code_signature_result}" | grep -c "${config_code_signature}") -gt 0 ]]; then
 						set_pref_main "AlternateTemporaryPlistStatus" "VALID"
 					else
-						parameter_error="TRUE" && log_super "Parameter Error: The temporary workflow configuration at ${alternate_default_plist}.plist does not match the code signature requirement of ${config_code_signature}."
+						parameter_error="TRUE" && log_super "Parameter Error: The temporary workflow configuration at ${alternate_temporary_plist}.plist does not match the code signature requirement of ${config_code_signature}."
 						set_pref_main "AlternateTemporaryPlistStatus" "UNMATCHED"
 					fi
 				else
@@ -1669,7 +1672,7 @@ manage_parameter_options() {
 	[[ -z "${sofa_safari_url}" ]] && sofa_safari_url="${SOFA_SAFARI_DEFAULT_URL}"
 	{ [[ "${verbose_mode}" == "TRUE" ]] && [[ -n "${sofa_safari_url}" ]]; } && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: sofa_safari_url is: ${sofa_safari_url}"
 	
-	# Validate ${install_macos_minor_version_target_option} and if a valid set the ${install_macos_minor_version_target} parameter.
+	# Validate ${install_macos_minor_version_target_option} and if a valid, set the ${install_macos_minor_version_target} parameter.
 	install_macos_minor_version_target=$(get_pref_managed "InstallMacOSMinorVersionTarget")
 	if [[ "${install_macos_minor_version_target}" == "X" ]] || { [[ -z "${install_macos_minor_version_target}" ]] && [[ "${install_macos_minor_version_target_option}" == "X" ]]; }; then
 		delete_pref "InstallMacOSMinorVersionTarget"
@@ -1704,7 +1707,7 @@ manage_parameter_options() {
 	[[ -z "${install_macos_major_upgrades}" ]] && install_macos_major_upgrades=$(get_pref "InstallMacOSMajorUpgrades")
 	{ [[ "${verbose_mode}" == "TRUE" ]] && [[ -n "${install_macos_major_upgrades}" ]]; } && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: install_macos_major_upgrades is: ${install_macos_major_upgrades}"
 	
-	# Validate ${install_macos_major_version_target_option} and if a valid set the ${install_macos_major_version_target} parameter.
+	# Validate ${install_macos_major_version_target_option} and if a valid, set the ${install_macos_major_version_target} parameter.
 	install_macos_major_version_target=$(get_pref_managed "InstallMacOSMajorVersionTarget")
 	if [[ "${install_macos_major_version_target}" == "X" ]] || { [[ -z "${install_macos_major_version_target}" ]] && [[ "${install_macos_major_version_target_option}" == "X" ]]; }; then
 		delete_pref "InstallMacOSMajorVersionTarget"
@@ -1754,7 +1757,7 @@ manage_parameter_options() {
 	{ [[ "${install_prioritize_non_restart_updates}" == "TRUE" ]] && { [[ -z "${install_non_system_updates_without_restarting}" ]] || [[ "${install_non_system_updates_without_restarting}" == "FALSE" ]]; } && { [[ -z "${install_safari_updates_without_restarting}" ]] || [[ "${install_safari_updates_without_restarting}" == "FALSE" ]]; }; } && parameter_error="TRUE" && log_super "Parameter Error: To use the --install-prioritize-non-restart-updates option, you must also specify either the --install-non-system-updates-without-restarting option or the --install-safari-updates-without-restarting option."
 	{ [[ "${verbose_mode}" == "TRUE" ]] && [[ -n "${install_prioritize_non_restart_updates}" ]]; } && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: install_prioritize_non_restart_updates is: ${install_prioritize_non_restart_updates}"
 	
-	# Validate ${install_jamf_policy_triggers_option} and if a valid set the ${install_jamf_policy_triggers} parameter.
+	# Validate ${install_jamf_policy_triggers_option} and if a valid, set the ${install_jamf_policy_triggers} parameter.
 	install_jamf_policy_triggers=$(get_pref_managed "InstallJamfPolicyTriggers")
 	if [[ "${install_jamf_policy_triggers}" == "X" ]] || { [[ -z "${install_jamf_policy_triggers}" ]] && [[ "${install_jamf_policy_triggers_option}" == "X" ]]; }; then
 		delete_pref "InstallJamfPolicyTriggers"
@@ -1949,14 +1952,17 @@ manage_parameter_options() {
 	if [[ -n "${schedule_workflow_active}" ]]; then
 		IFS=','
 		read -r -a schedule_workflow_active_array <<<"${schedule_workflow_active}"
+		for array_index in "${!schedule_workflow_active_array[@]}"; do
+			[[ "${schedule_workflow_active_array[array_index]}" =~ ${REGEX_WEEKDAY} ]] && schedule_workflow_active_array[array_index]="${schedule_workflow_active_array[array_index]}:00:00-23:59"
+		done
 		for schedule_workflow_active_time_frame in "${schedule_workflow_active_array[@]}"; do
 			{ [[ ! "${schedule_workflow_active_time_frame:0:3}" =~ ${REGEX_WEEKDAY} ]]; } && parameter_error="TRUE" && log_super "Parameter Error: Unrecognized --schedule-workflow-active weekday of ${schedule_workflow_active_time_frame:0:3}. The weekdays must be specified as MON|TUE|WED|THU|FRI|SAT|SUN."
-			{ [[ ! "${schedule_workflow_active_time_frame:4:11}" =~ ${REGEX_HOURS_MINUTES_RANGE} ]]; } && parameter_error="TRUE" && log_super "Parameter Error: Each --schedule-workflow-active time frame value must be formatted in 24-hour time as hh:mm-hh:mm."
-			{ [[ ! "${schedule_workflow_active_time_frame}" =~ ${REGEX_SCHEDULE_WORKFLOW_ACTIVE_TIME_FRAME} ]]; } && parameter_error="TRUE" && log_super "Parameter Error: Each --schedule-workflow-active weekday and time frame must be formatted as DAY:hh:mm-hh:mm."
+			{ [[ ! "${schedule_workflow_active_time_frame:4:11}" =~ ${REGEX_HOURS_MINUTES_RANGE} ]]; } && parameter_error="TRUE" && log_super "Parameter Error: Time frames for the --schedule-workflow-active option must be formatted in 24-hour time as hh:mm-hh:mm."
+			{ [[ ! "${schedule_workflow_active_time_frame}" =~ ${REGEX_SCHEDULE_WORKFLOW_ACTIVE_TIME_FRAME} ]]; } && parameter_error="TRUE" && log_super "Parameter Error: Each --schedule-workflow-active entry must be formatted as WEEKDAY or WEEKDAY:hh:mm-hh:mm."
 		done
-		IFS="${previous_ifs}"
+		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: schedule_workflow_active is: ${schedule_workflow_active}"
+		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: schedule_workflow_active_array is: ${schedule_workflow_active_array[*]}"
 	fi
-	{ [[ "${verbose_mode}" == "TRUE" ]] && [[ -n "${schedule_workflow_active}" ]]; } && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: schedule_workflow_active is: ${schedule_workflow_active}"
 	
 	# Validate ${schedule_deferred_start_file_option} input and if valid set the ${schedule_deferred_start_file} parameter.
 	schedule_deferred_start_file=$(get_pref_managed "ScheduleDeferredStartFile")
@@ -1982,7 +1988,7 @@ manage_parameter_options() {
 	[[ -z $schedule_deferred_start_days ]] && schedule_deferred_start_days=$(get_pref "ScheduleDeferredStartDays")
 	if [[ -n $schedule_deferred_start_days ]] && [[ $schedule_deferred_start_days =~ ${REGEX_ANY_WHOLE_NUMBER} ]]; then
 		if [[ $schedule_deferred_start_days -lt 1 ]]; then
-			log_super "Parameter Warning: Specified --schedule-deferred-start-days=number value of ${schedule_deferred_start_days} must be greater than zero days to have any effect."
+			log_super "Parameter Warning: Specified --schedule-deferred-start-days=number value of ${schedule_deferred_start_days} must be greater than zero to have any effect."
 			unset schedule_deferred_start_days
 		elif [[ $schedule_deferred_start_days -gt 90 ]]; then
 			log_super "Parameter Warning: Specified --schedule-deferred-start-days=number value of ${schedule_deferred_start_days} days is too high, rounding down to 90 days."
@@ -2796,7 +2802,7 @@ manage_parameter_options() {
 		IFS=','
 		local display_notifications_centered_array && read -r -a display_notifications_centered_array <<<"${display_notifications_centered}"
 		for option_type in "${display_notifications_centered_array[@]}"; do
-			{ [[ ! "${option_type}" =~ ${REGEX_WORKFLOW_OPTIONS} ]]; } && parameter_error="TRUE" && log_super "Parameter Error: Unrecognized --display-notifications-centered type of ${option_type}. You can only specify the following types separated by commas (no spaces): ALWAYS,DIALOG,DEADLINE,SCHEDULED,INSTALLNOW,ERROR"
+			{ [[ ! "${option_type}" =~ ${REGEX_NOTIFICATION_OPTIONS} ]]; } && parameter_error="TRUE" && log_super "Parameter Error: Unrecognized --display-notifications-centered type of ${option_type}. You can only specify the following types separated by commas (no spaces): ALWAYS,DEADLINE,SCHEDULED,INSTALLNOW,ERROR"
 		done
 		IFS="${previous_ifs}"
 		[[ $(echo "${display_notifications_centered}" | grep -c 'ALWAYS') -gt 0 ]] && display_notifications_centered_status="TRUE"
@@ -3001,10 +3007,10 @@ manage_parameter_options() {
 	auth_credential_failover_to_user=$(get_pref_managed "AuthCredentialFailoverToUser")
 	{ [[ -z "${auth_credential_failover_to_user}" ]] && [[ -n "${auth_credential_failover_to_user_option}" ]]; } && auth_credential_failover_to_user="${auth_credential_failover_to_user_option}" && set_pref_main "AuthCredentialFailoverToUser" "${auth_credential_failover_to_user_option}"
 	[[ -z "${auth_credential_failover_to_user}" ]] && auth_credential_failover_to_user=$(get_pref "AuthCredentialFailoverToUser")
-	[[ -n "${auth_credential_failover_to_user}" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: auth_credential_failover_to_user is: ${auth_credential_failover_to_user}"
+	{ [[ "${verbose_mode}" == "TRUE" ]] && [[ -n "${auth_credential_failover_to_user}" ]]; } && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: auth_credential_failover_to_user is: ${auth_credential_failover_to_user}"
 }
 
-# Manage macOS update/upgrade credentials given the various --auth_* options. Any error will set ${auth_error_new}.
+# Manage macOS update/upgrade credentials given the various --auth-* options. Any error will set ${auth_error_new}.
 manage_auth_options() {
 	auth_error_new="FALSE"
 	
@@ -3697,7 +3703,7 @@ check_system() {
 	system_password_policies="FALSE"
 	[[ $(system_profiler SPConfigurationProfileDataType 2> /dev/null | grep -c 'passwordpolicy') -gt 0 ]] && system_password_policies="TRUE"
 	[[ "${config_status_option}" == "TRUE" ]] && log_super "Status: System password policies: ${system_password_policies}"
-	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: current_user_id_result is: ${current_user_id_result}"
+	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: system_password_policies is: ${system_password_policies}"
 	
 	# Check for system locale identifier.
 	system_locale_identifier=$(defaults read .GlobalPreferences AppleLocale 2> /dev/null) # Expected output: en_US
@@ -3706,7 +3712,7 @@ check_system() {
 		log_super "Warning: Unable to determine system language and region, using failover: ${system_locale_identifier}"
 	fi
 	[[ "${config_status_option}" == "TRUE" ]] && log_super "Status: System language and region: ${system_locale_identifier}"
-	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: current_user_id_result is: ${current_user_id_result}"
+	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: system_locale_identifier is: ${system_locale_identifier}"
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: check_system_error is: ${check_system_error}"
 }
 
@@ -4287,7 +4293,7 @@ workflow_startup() {
 					"${test_display_function_option}"
 					unset deadline_days_status && unset display_string_deadline_date
 					deadline_count_status="HARD" && display_string_deadline_count_maximum="5"
-					log_super "Test Display Function: Starting Date ${test_display_function_option}_deadline..."
+					log_super "Test Display Function: Starting Count ${test_display_function_option}_deadline..."
 					"${test_display_function_option}"
 				fi
 				exit_clean
@@ -4502,6 +4508,7 @@ reset_schedule_zero_date() {
 	log_super "Status: Resetting any workflow dates."
 	delete_pref_main "ScheduleZeroDateAutomaticRelease"
 	delete_pref_main "ScheduleZeroDateAutomaticStart"
+	delete_pref_main "ScheduleZeroDateAutomaticReleaseFailover"
 	delete_pref_main "DeadlineDaysFocusDate"
 	delete_pref_main "DeadlineDaysSoftDate"
 	delete_pref_main "DeadlineDaysHardDate"
@@ -4540,31 +4547,34 @@ check_schedule_workflow_active() {
 	
 	# First check to see if workflow is allowed for current weekday and time.
 	local previous_ifs="${IFS}" && IFS=','
-	[[ -z "${schedule_workflow_active_array[*]}" ]] && read -r -a schedule_workflow_active_array <<<"${schedule_workflow_active}"
 	local schedule_workflow_active_next_start_epoch_array=()
 	for schedule_workflow_active_time_frame in "${schedule_workflow_active_array[@]}"; do
 		# Convert the ${schedule_workflow_active_time_frame} into start and end epoch times relative to the current week.
-		local schedule_schedule_workflow_active_time_frame_start_epoch && schedule_schedule_workflow_active_time_frame_start_epoch=$(date -j -v"${schedule_workflow_active_time_frame:0:3}"d -v"${schedule_workflow_active_time_frame:4:2}"H -v"${schedule_workflow_active_time_frame:7:2}"M -v00S +%s)
-		local schedule_schedule_workflow_active_time_frame_end_epoch && schedule_schedule_workflow_active_time_frame_end_epoch=$(date -j -v"${schedule_workflow_active_time_frame:0:3}"d -v"${schedule_workflow_active_time_frame:10:2}"H -v"${schedule_workflow_active_time_frame:13:2}"M -v00S +%s)
-		if [[ $workflow_time_epoch -ge $schedule_schedule_workflow_active_time_frame_start_epoch ]] && [[ $workflow_time_epoch -lt $schedule_schedule_workflow_active_time_frame_end_epoch ]]; then # If the current time is between the start and end of the ${schedule_workflow_active_time_frame}.
+		local schedule_workflow_active_time_frame_start_epoch && schedule_workflow_active_time_frame_start_epoch=$(date -j -v"${schedule_workflow_active_time_frame:0:3}"d -v"${schedule_workflow_active_time_frame:4:2}"H -v"${schedule_workflow_active_time_frame:7:2}"M -v00S +%s)
+		local schedule_workflow_active_time_frame_end_epoch && schedule_workflow_active_time_frame_end_epoch=$(date -j -v"${schedule_workflow_active_time_frame:0:3}"d -v"${schedule_workflow_active_time_frame:10:2}"H -v"${schedule_workflow_active_time_frame:13:2}"M -v00S +%s)
+		if [[ $workflow_time_epoch -ge $schedule_workflow_active_time_frame_start_epoch ]] && [[ $workflow_time_epoch -lt $schedule_workflow_active_time_frame_end_epoch ]]; then # If the current time is between the start and end of the ${schedule_workflow_active_time_frame}.
 			schedule_workflow_active_deferral="FALSE"
-			schedule_workflow_active_current_end_epoch="${schedule_schedule_workflow_active_time_frame_end_epoch}"
+			schedule_workflow_active_current_end_epoch="${schedule_workflow_active_time_frame_end_epoch}"
 			schedule_workflow_active_current_end="$(date -j -f %s "${schedule_workflow_active_current_end_epoch}" +%a:%H:%M | tr '[:lower:]' '[:upper:]')"
 			break
-		elif [[ $workflow_time_epoch -lt $schedule_schedule_workflow_active_time_frame_start_epoch ]]; then # If the current time is less than the start time of the ${schedule_workflow_active_time_frame}.
-			local schedule_workflow_active_next_start_difference=$((schedule_schedule_workflow_active_time_frame_start_epoch - workflow_time_epoch))
+		elif [[ $workflow_time_epoch -lt $schedule_workflow_active_time_frame_start_epoch ]]; then # If the current time is less than the start time of the ${schedule_workflow_active_time_frame}.
+			local schedule_workflow_active_next_start_difference=$((schedule_workflow_active_time_frame_start_epoch - workflow_time_epoch))
 			if [[ $schedule_workflow_active_next_start_difference -le 180 ]]; then
 				log_super "Status: The next schedule workflow active time frame starts in only ${schedule_workflow_active_next_start_difference} seconds, waiting for time frame to start..."
 				sleep $((schedule_workflow_active_next_start_difference + 1 ))
 				schedule_workflow_active_deferral="FALSE"
-				schedule_workflow_active_current_end_epoch="${schedule_schedule_workflow_active_time_frame_end_epoch}"
+				schedule_workflow_active_current_end_epoch="${schedule_workflow_active_time_frame_end_epoch}"
 				schedule_workflow_active_current_end="$(date -j -f %s "${schedule_workflow_active_current_end_epoch}" +%a:%H:%M | tr '[:lower:]' '[:upper:]')"
 				break
 			else
-				schedule_workflow_active_next_start_epoch_array+=("${schedule_schedule_workflow_active_time_frame_start_epoch}")
+				schedule_workflow_active_next_start_epoch_array+=("${schedule_workflow_active_time_frame_start_epoch}")
 			fi
-		elif [[ $workflow_time_epoch -gt $schedule_schedule_workflow_active_time_frame_end_epoch ]] && [[ "${workflow_time_weekday}" != "${schedule_workflow_active_time_frame:0:3}" ]]; then # The current time is past the end time of the ${schedule_workflow_active_time_frame} and it's not today.
-			schedule_workflow_active_next_start_epoch_array+=("$(date -j -v+"${schedule_workflow_active_time_frame:0:3}"d -v"${schedule_workflow_active_time_frame:4:2}"H -v"${schedule_workflow_active_time_frame:7:2}"M -v00S +%s)")
+		elif [[ $workflow_time_epoch -gt $schedule_workflow_active_time_frame_end_epoch ]]; then # The current time is past the end time of the ${schedule_workflow_active_time_frame}.
+			if [[ "${workflow_time_weekday}" == "${schedule_workflow_active_time_frame:0:3}" ]]; then # Same weekday: this week's window already ended, so move to next week (+7d).
+				schedule_workflow_active_next_start_epoch_array+=("$(date -r "${schedule_workflow_active_time_frame_start_epoch}" -v+7d +%s)")
+			else # Other weekdays: next occurrence via +Weekday.
+				schedule_workflow_active_next_start_epoch_array+=("$(date -j -v+"${schedule_workflow_active_time_frame:0:3}"d -v"${schedule_workflow_active_time_frame:4:2}"H -v"${schedule_workflow_active_time_frame:7:2}"M -v00S +%s)")
+			fi
 		fi
 	done
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: schedule_workflow_active_deferral is: ${schedule_workflow_active_deferral}"
@@ -4586,7 +4596,6 @@ check_schedule_workflow_active() {
 # This function facilitates logging and adjustments to workflow timing when the ${schedule_workflow_active} option is enabled.
 set_schedule_workflow_active_adjustments() {
 	local previous_ifs="${IFS}" && IFS=','
-	[[ -z "${schedule_workflow_active_array[*]}" ]] && read -r -a schedule_workflow_active_array <<<"${schedule_workflow_active}"
 	local schedule_workflow_active_match_start_epoch
 	local schedule_workflow_active_match_end_epoch
 	schedule_workflow_matches_now="FALSE"
@@ -4625,7 +4634,7 @@ set_schedule_workflow_active_adjustments() {
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: schedule_workflow_matches_now: ${schedule_workflow_matches_now}"
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: schedule_workflow_active_match_start_epochs_array is:\n${schedule_workflow_active_match_start_epochs_array[*]}"
 		
-		# If at least one matching workflow active timeframe was identified then set ${deferral_timer_minutes_schedule_workflow_active_adjusted}.
+		# If at least one matching workflow active time frame was identified then set ${deferral_timer_minutes_schedule_workflow_active_adjusted}.
 		if [[ "${deferral_timer_match}" == "TRUE" ]]; then
 			if [[ -n "${deferral_timer_minutes_schedule_workflow_active_check}" ]]; then
 				[[ "${schedule_workflow_matches_now}" == "TRUE" ]] && log_super "Status: The default deferral timer falls within the current schedule workflow active time frame."
@@ -4694,7 +4703,7 @@ set_schedule_workflow_active_adjustments() {
 			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: schedule_workflow_active_match_start_epochs_array is:\n${schedule_workflow_active_match_start_epochs_array[*]}"
 		fi
 		
-		# If at least one matching workflow active timeframe was identified then set ${deadline_epoch_schedule_workflow_active_adjusted}.
+		# If at least one matching workflow active time frame was identified then set ${deadline_epoch_schedule_workflow_active_adjusted}.
 		if [[ -n "${schedule_workflow_active_match_start_epochs_array[*]}" ]]; then
 			IFS=$'\n'
 			[[ "${schedule_workflow_matches_now}" == "TRUE" ]] && deadline_epoch_schedule_workflow_active_adjusted=${schedule_workflow_active_match_start_epochs_array[0]}
@@ -4769,7 +4778,7 @@ set_schedule_workflow_active_adjustments() {
 		
 		# If needed, find future ${schedule_workflow_active} time frames by looping through 7 weekdays in reverse from the scheduled day and set ${schedule_workflow_active_match_start_epochs_array[*]} accordingly.
 		if [[ -z "${schedule_workflow_active_match_start_epochs_array[*]}" ]]; then
-			local workflow_scheduled_install_days_away && workflow_scheduled_install_days_away=$((($(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_install:0:10}:23:23:59" +%s) - $(date -v+0d -v0H -v0M -v0S +%s)) / 86400))
+			local workflow_scheduled_install_days_away && workflow_scheduled_install_days_away=$((($(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_install:0:10}:23:59:59" +%s) - $(date -v+0d -v0H -v0M -v0S +%s)) / 86400))
 			local workflow_scheduled_install_weekday && workflow_scheduled_install_weekday="$(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_install}:00" +%a | tr '[:lower:]' '[:upper:]')"
 			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_days_away: ${workflow_scheduled_install_days_away}"
 			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_weekday: ${workflow_scheduled_install_weekday}"
@@ -4785,14 +4794,20 @@ set_schedule_workflow_active_adjustments() {
 			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: schedule_workflow_active_match_start_epochs_array is:\n${schedule_workflow_active_match_start_epochs_array[*]}"
 		fi
 		
-		# If at least one matching workflow active timeframe was identified then set ${workflow_scheduled_install_adjusted}.
+		# If at least one matching workflow active time frame was identified then set ${workflow_scheduled_install_adjusted}.
 		if [[ -n "${schedule_workflow_active_match_start_epochs_array[*]}" ]]; then
 			IFS=$'\n'
 			[[ "${schedule_workflow_matches_now}" == "TRUE" ]] && schedule_workflow_active_match_weekday_start_epoch=${schedule_workflow_active_match_start_epochs_array[0]}
-			[[ "${schedule_workflow_matches_now}" == "FALSE" ]] && schedule_workflow_active_match_weekday_start_epoch=$(echo "${schedule_workflow_active_match_start_epochs_array[*]}" | sort -r | head -1)
+			if [[ "${schedule_workflow_matches_now}" == "FALSE" ]]; then
+				if [[ -n "${scheduled_install_days}" ]] && [[ $scheduled_install_days -eq 0 ]]; then
+					schedule_workflow_active_match_weekday_start_epoch=$(echo "${schedule_workflow_active_match_start_epochs_array[*]}" | sort | head -1)
+				else
+					schedule_workflow_active_match_weekday_start_epoch=$(echo "${schedule_workflow_active_match_start_epochs_array[*]}" | sort -r | head -1)
+				fi
+			fi
 			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: schedule_workflow_active_match_weekday_start_epoch: ${schedule_workflow_active_match_weekday_start_epoch}"
 			workflow_scheduled_install_adjusted="$(date -j -f %s "${schedule_workflow_active_match_weekday_start_epoch}" +%Y-%m-%d:%H:%M)"
-			[[ -n "${scheduled_install_days}" ]] && log_super "Warning: Adjusting the original scheduled installation of $(date -j -f %Y-%m-%d "${workflow_scheduled_install:0:10}" +%a | tr '[:lower:]' '[:upper:]') ${workflow_scheduled_install:0:10} (${scheduled_install_days} days after zero day) to coordinate with a schedule workflow active time frame."
+			[[ -n "${scheduled_install_days}" ]] && log_super "Warning: Adjusting the original scheduled installation of $(date -j -f %Y-%m-%d "${workflow_scheduled_install:0:10}" +%a | tr '[:lower:]' '[:upper:]') ${workflow_scheduled_install:0:10} (${scheduled_install_days} days after zero date) to coordinate with a schedule workflow active time frame."
 			[[ -n "${scheduled_install_date}" ]] && log_super "Warning: Adjusting the original manually scheduled installation of $(date -j -f %Y-%m-%d "${workflow_scheduled_install:0:10}" +%a | tr '[:lower:]' '[:upper:]') ${workflow_scheduled_install:0:10} to coordinate with a schedule workflow active time frame."
 		fi
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_adjusted: ${workflow_scheduled_install_adjusted}"
@@ -4804,7 +4819,7 @@ set_schedule_workflow_active_adjustments() {
 		local scheduled_install_user_choice_match="FALSE"
 		scheduled_install_user_choice_adjusted="FALSE"
 		local workflow_scheduled_install_epoch_temp && workflow_scheduled_install_epoch_temp=$(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_install}:00" +%s)
-		local workflow_scheduled_install_days_away && workflow_scheduled_install_days_away=$((($(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_install:0:10}:23:23:59" +%s) - $(date -v+0d -v0H -v0M -v0S +%s)) / 86400))
+		local workflow_scheduled_install_days_away && workflow_scheduled_install_days_away=$((($(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_install:0:10}:23:59:59" +%s) - $(date -v+0d -v0H -v0M -v0S +%s)) / 86400))
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install: ${workflow_scheduled_install}"
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_epoch_temp: ${workflow_scheduled_install_epoch_temp}"
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_days_away: ${workflow_scheduled_install_days_away}"
@@ -4867,7 +4882,7 @@ set_schedule_workflow_active_adjustments() {
 			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: schedule_workflow_active_match_start_epochs_array is:\n${schedule_workflow_active_match_start_epochs_array[*]}"
 		fi
 		
-		# If at least one matching workflow active timeframe was identified so set ${workflow_scheduled_install_adjusted}.
+		# If at least one matching workflow active time frame was identified, then set ${workflow_scheduled_install_adjusted}.
 		if [[ "${scheduled_install_user_choice_match}" == "TRUE" ]]; then
 			if [[ $workflow_scheduled_install_days_away -eq 0 ]]; then
 				[[ "${schedule_workflow_matches_now}" == "TRUE" ]] && log_super "Status: The current user selected scheduled installation falls within the current schedule workflow active time frame."
@@ -5063,7 +5078,7 @@ check_scheduled_install() {
 				local workflow_scheduled_install_epoch_temp=$((schedule_zero_date_epoch + (scheduled_install_days * 86400)))
 				workflow_scheduled_install="$(date -r "${workflow_scheduled_install_epoch_temp}" +%Y-%m-%d):00:00"
 				if [[ $workflow_scheduled_install_epoch_temp -le $workflow_time_epoch ]]; then
-					log_super "Warning: The --scheduled-install-days option of ${scheduled_install_days} days is in the past given the current zero day of ${display_string_schedule_zero_date}."
+					log_super "Warning: The --scheduled-install-days option of ${scheduled_install_days} days is in the past given the current zero date of ${display_string_schedule_zero_date}."
 					scheduled_install_past_deadline="TRUE"
 				fi
 			fi
@@ -5084,13 +5099,13 @@ check_scheduled_install() {
 			if [[ -n "${workflow_scheduled_install_adjusted}" ]]; then
 				workflow_scheduled_install="${workflow_scheduled_install_adjusted}"
 				if [[ -n "${scheduled_install_days}" ]] && [[ $scheduled_install_days -eq 0 ]]; then
-					log_super_audit "Status: Setting new scheduled installation for $(date -j -f %Y-%m-%d "${workflow_scheduled_install:0:10}" +%a | tr '[:lower:]' '[:upper:]') ${workflow_scheduled_install} which is the start of the soonest workflow active time frame after zero day."
+					log_super_audit "Status: Setting new scheduled installation for $(date -j -f %Y-%m-%d "${workflow_scheduled_install:0:10}" +%a | tr '[:lower:]' '[:upper:]') ${workflow_scheduled_install} which is the start of the soonest workflow active time frame after zero date."
 				else
 					[[ "${schedule_workflow_matches_now}" == "TRUE" ]] && log_super_audit "Status: Setting new scheduled installation for $(date -j -f %Y-%m-%d "${workflow_scheduled_install:0:10}" +%a | tr '[:lower:]' '[:upper:]') ${workflow_scheduled_install} which is the start of the current schedule workflow active time frame."
 					[[ "${schedule_workflow_matches_now}" == "FALSE" ]] && log_super_audit "Status: Setting new scheduled installation for $(date -j -f %Y-%m-%d "${workflow_scheduled_install:0:10}" +%a | tr '[:lower:]' '[:upper:]') ${workflow_scheduled_install} which is the start of the latest workflow active time frame for the original scheduled installation."
 				fi
 			else
-				[[ -n "${scheduled_install_days}" ]] && log_super "Warning: The current scheduled installation for $(date -j -f %Y-%m-%d "${workflow_scheduled_install:0:10}" +%a | tr '[:lower:]' '[:upper:]') ${workflow_scheduled_install} (${scheduled_install_days} days after zero day) is overriding the schedule workflow active option because no coordinating time frame could be resolved."
+				[[ -n "${scheduled_install_days}" ]] && log_super "Warning: The current scheduled installation for $(date -j -f %Y-%m-%d "${workflow_scheduled_install:0:10}" +%a | tr '[:lower:]' '[:upper:]') ${workflow_scheduled_install} (${scheduled_install_days} days after zero date) is overriding the schedule workflow active option because no coordinating time frame could be resolved."
 				[[ -n "${scheduled_install_date}" ]] && log_super "Warning: The current scheduled installation for $(date -j -f %Y-%m-%d "${workflow_scheduled_install:0:10}" +%a | tr '[:lower:]' '[:upper:]') ${workflow_scheduled_install} is overriding the schedule workflow active option because no coordinating time frame could be resolved."
 			fi
 		elif [[ -n "${schedule_workflow_active}" ]]; then
@@ -5169,7 +5184,7 @@ check_scheduled_install() {
 set_scheduled_install_deferral() {
 	if [[ "${workflow_scheduled_ddm_enforcement_active}" == "TRUE" ]]; then
 		[[ -z "${workflow_scheduled_ddm_enforcement_epoch}" ]] && workflow_scheduled_ddm_enforcement_epoch=$(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_ddm_enforcement}" +%s)
-		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_epoch: ${workflow_scheduled_install_epoch}"
+		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_ddm_enforcement_epoch: ${workflow_scheduled_ddm_enforcement_epoch}"
 		local deferral_timer_scheduled_install_minutes=$(((workflow_scheduled_ddm_enforcement_epoch - $(date +%s)) / 60 ))
 		[[ -z "${scheduled_install_reminder_minutes}" ]] && log_super "DDM Warning: Using default enforced macOS update declaration reminders timing. You can override this behavior via the --scheduled-install-reminder option."
 		[[ -z "${scheduled_install_reminder_minutes}" ]] && scheduled_install_reminder_minutes="${SCHEDULED_DDM_ENFORCEMENT_REMINDERS_MINUTES}"
@@ -5216,15 +5231,15 @@ set_scheduled_install_deferral() {
 
 # Evaluate ${deadline_days_focus}, ${deadline_days_soft}, and ${deadline_days_hard}, then set ${deadline_days_status}, ${deadline_days_epoch}, ${deadline_date_epoch}, ${deadline_epoch}, and ${display_string_deadline_date} accordingly.
 check_deadlines_days_date() {
-	deadline_days_status="FALSE" # Deadline status modes: FALSE, SOFT, or HARD
-	deadline_date_status="FALSE" # Deadline status modes: FALSE, SOFT, or HARD
+	deadline_days_status="FALSE" # Deadline status modes: FALSE, FOCUS, SOFT, or HARD
+	deadline_date_status="FALSE" # Deadline status modes: FALSE, FOCUS, SOFT, or HARD
 	
 	# Evaluate days deadlines and set ${deadline_days_status} and ${deadline_days_epoch}.
 	if [[ -n "${deadline_days_focus}" ]]; then
-		local deadline_days_focus_date && deadline_days_focus_date=$(date -r $((schedule_zero_date_epoch + (deadline_days_focus * 86400))) +%Y-%m-%d)
-		set_pref_main "DeadlineDaysFocusDate" "${deadline_days_focus_date}"
-		local deadline_days_focus_epoch && deadline_days_focus_epoch=$(date -j -f %Y-%m-%d:%H:%M:%S "${deadline_days_focus_date}:00:00:00" +%s)
+		local deadline_days_focus_epoch && deadline_days_focus_epoch=$(date -r "${schedule_zero_date_epoch}" -v+"${deadline_days_focus}"d +%s)
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deadline_days_focus_epoch: ${deadline_days_focus_epoch}"
+		local deadline_days_focus_date && deadline_days_focus_date=$(date -r "${deadline_days_focus_epoch}" +%Y-%m-%d)
+		set_pref_main "DeadlineDaysFocusDate" "${deadline_days_focus_date}"
 		if [[ $deadline_days_focus_epoch -lt $workflow_time_epoch ]]; then
 			log_super "Status: Focus days deadline of ${deadline_days_focus_date} (${deadline_days_focus} day(s) after ${schedule_zero_date}) has passed."
 			deadline_days_status="FOCUS"
@@ -5242,10 +5257,10 @@ check_deadlines_days_date() {
 		fi
 	fi
 	if [[ -n "${deadline_days_soft}" ]]; then
-		local deadline_days_soft_date && deadline_days_soft_date=$(date -r $((schedule_zero_date_epoch + (deadline_days_soft * 86400))) +%Y-%m-%d)
-		set_pref_main "DeadlineDaysSoftDate" "${deadline_days_soft_date}"
-		local deadline_days_soft_epoch && deadline_days_soft_epoch=$(date -j -f %Y-%m-%d:%H:%M:%S "${deadline_days_soft_date}:00:00:00" +%s)
+		local deadline_days_soft_epoch && deadline_days_soft_epoch=$(date -r "${schedule_zero_date_epoch}" -v+"${deadline_days_soft}"d +%s)
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deadline_days_soft_epoch: ${deadline_days_soft_epoch}"
+		local deadline_days_soft_date && deadline_days_soft_date=$(date -r "${deadline_days_soft_epoch}" +%Y-%m-%d)
+		set_pref_main "DeadlineDaysSoftDate" "${deadline_days_soft_date}"
 		if [[ $deadline_days_soft_epoch -lt $workflow_time_epoch ]]; then
 			log_super "Status: Soft days deadline of ${deadline_days_soft_date} (${deadline_days_soft} day(s) after ${schedule_zero_date}) has passed."
 			deadline_days_status="SOFT"
@@ -5263,10 +5278,10 @@ check_deadlines_days_date() {
 		fi
 	fi
 	if [[ -n "${deadline_days_hard}" ]]; then
-		local deadline_days_hard_date && deadline_days_hard_date=$(date -r $((schedule_zero_date_epoch + (deadline_days_hard * 86400))) +%Y-%m-%d)
-		set_pref_main "DeadlineDaysHardDate" "${deadline_days_hard_date}"
-		local deadline_days_hard_epoch && deadline_days_hard_epoch=$(date -j -f %Y-%m-%d:%H:%M:%S "${deadline_days_hard_date}:00:00:00" +%s)
+		local deadline_days_hard_epoch && deadline_days_hard_epoch=$(date -r "${schedule_zero_date_epoch}" -v+"${deadline_days_hard}"d +%s)
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deadline_days_hard_epoch: ${deadline_days_hard_epoch}"
+		local deadline_days_hard_date && deadline_days_hard_date=$(date -r "${deadline_days_hard_epoch}" +%Y-%m-%d)
+		set_pref_main "DeadlineDaysHardDate" "${deadline_days_hard_date}"
 		if [[ $deadline_days_hard_epoch -lt $workflow_time_epoch ]]; then
 			log_super "Status: Hard days deadline of ${deadline_days_hard_date} (${deadline_days_hard} day(s) after ${schedule_zero_date}) has passed."
 			deadline_days_status="HARD"
@@ -5364,7 +5379,7 @@ check_deadlines_days_date() {
 	
 	# If needed adjust the ${deadline_epoch} for the ${schedule_workflow_active} option and also write to log.
 	if [[ -n "${schedule_workflow_active}" ]] && [[ -n "${deadline_epoch}" ]]; then
-		if [[ "${deadline_date_status}" != "FALSE" ]] && [[ "${deadline_date_status}" != "FALSE" ]]; then
+		if [[ "${deadline_days_status}" != "FALSE" ]] || [[ "${deadline_date_status}" != "FALSE" ]]; then
 			log_super "Warning: The past due deadline is overriding the schedule workflow active option."
 		elif [[ -n "${deadline_date_epoch}" ]] && [[ $(date -r "${deadline_epoch}" +%H:%M) != "00:00" ]]; then
 			log_super "Warning: The manually set deadline date option that also includes a specific time is overriding the schedule workflow active option."
@@ -5501,7 +5516,7 @@ check_user_focus() {
 
 # Evaluate ${deadline_count_focus}, ${deadline_count_soft}, and ${deadline_count_hard}, then set ${user_focus_active}, ${deadline_count_status}, ${display_string_deadline_count}, and ${display_string_deadline_count_maximum} accordingly.
 check_deadlines_count() {
-	deadline_count_status="FALSE" # Deadline status modes: FALSE, SOFT, or HARD
+	deadline_count_status="FALSE" # Deadline status modes: FALSE, FOCUS, SOFT, or HARD
 	if [[ "${user_focus_active}" == "TRUE" ]]; then
 		if [[ -n "${deadline_count_focus}" ]]; then
 			local deadline_counter_focus_previous && deadline_counter_focus_previous=$(get_pref "DeadlineCounterFocus")
@@ -5511,6 +5526,8 @@ check_deadlines_count() {
 			elif [[ "${test_mode}" == "TRUE" ]] || { [[ "${installer_macos_download_required}" != "TRUE" ]] && [[ "${msu_macos_download_required}" != "TRUE" ]]; }; then
 				local deadline_counter_focus_current=$((deadline_counter_focus_previous + 1))
 				set_pref_main "DeadlineCounterFocus" "${deadline_counter_focus_current}"
+			else # Download still required.
+				local deadline_counter_focus_current="${deadline_counter_focus_previous}"
 			fi
 			if [[ $deadline_counter_focus_current -ge $deadline_count_focus ]]; then
 				log_super "Status: Focus maximum deferral count of ${deadline_count_focus} has passed."
@@ -5535,6 +5552,8 @@ check_deadlines_count() {
 			elif [[ "${test_mode}" == "TRUE" ]] || { [[ "${installer_macos_download_required}" != "TRUE" ]] && [[ "${msu_macos_download_required}" != "TRUE" ]]; }; then
 				local deadline_counter_soft_current=$((deadline_counter_soft_previous + 1))
 				set_pref_main "DeadlineCounterSoft" "${deadline_counter_soft_current}"
+			else # Download still required.
+				local deadline_counter_soft_current="${deadline_counter_soft_previous}"
 			fi
 			if [[ $deadline_counter_soft_current -ge $deadline_count_soft ]]; then
 				log_super "Status: Soft maximum deferral count of ${deadline_count_soft} has passed."
@@ -5556,6 +5575,8 @@ check_deadlines_count() {
 			elif [[ "${test_mode}" == "TRUE" ]] || { [[ "${installer_macos_download_required}" != "TRUE" ]] && [[ "${msu_macos_download_required}" != "TRUE" ]]; }; then
 				local deadline_counter_hard_current=$((deadline_counter_hard_previous + 1))
 				set_pref_main "DeadlineCounterHard" "${deadline_counter_hard_current}"
+			else # Download still required.
+				local deadline_counter_hard_current="${deadline_counter_hard_previous}"
 			fi
 			if [[ $deadline_counter_hard_current -ge $deadline_count_hard ]]; then
 				log_super "Status: Hard maximum deferral count of ${deadline_count_hard} has passed."
@@ -5581,8 +5602,11 @@ check_deadlines_count() {
 check_software_update_status_cached() {
 	check_software_status_required="FALSE"
 	ddm_list="FALSE"
+	ddm_list_new="FALSE"
 	msu_list="FALSE"
+	msu_list_new="FALSE"
 	macos_installers_list="FALSE"
+	macos_installers_list_new="FALSE"
 	
 	# Check how long ago the last successful macOS software check update was.
 	local msu_last_successful_check_date && msu_last_successful_check_date=$(defaults read "${MSU_LOCAL_PLIST}" LastSuccessfulDate 2> /dev/null)
@@ -5654,6 +5678,7 @@ check_software_update_status_cached() {
 		fi
 	fi
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: ddm_list is:\n${ddm_list}"
+	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: ddm_list_new is: ${ddm_list_new}"
 	
 	# Check the macOS software update list cache.
 	local msu_list_checksum_cache && msu_list_checksum_cache=$(get_pref "MSUListChecksum")
@@ -5668,6 +5693,7 @@ check_software_update_status_cached() {
 		fi
 	fi
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: msu_list is:\n${msu_list}"
+	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: msu_list_new is: ${msu_list_new}"
 	
 	# Check the macOS installers list cache.
 	local macos_installers_list_checksum_cache && macos_installers_list_checksum_cache=$(get_pref "MacOSInstallersListChecksum")
@@ -5682,6 +5708,7 @@ check_software_update_status_cached() {
 		fi
 	fi
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: macos_installers_list is:\n${macos_installers_list}"
+	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: macos_installers_list_new is: ${macos_installers_list_new}"
 }
 
 # Check for software update settings to set all ${msu_setting_*} parameters and report non-ideal configurations.
@@ -5861,13 +5888,17 @@ check_msu_settings() {
 reset_software_update_status() {
 	# Non-local get_*_list() parameters.
 	ddm_list="FALSE"
+	ddm_list_new="FALSE"
 	msu_list="FALSE"
+	msu_list_new="FALSE"
 	macos_installers_list="FALSE"
+	macos_installers_list_new="FALSE"
 	
 	# Non-local workflow_check_software_status() parameters.
 	unset msu_macos_label
 	unset msu_macos_title
 	unset msu_macos_version
+	unset msu_macos_version_normalized
 	unset msu_macos_build
 	unset msu_macos_size
 	unset msu_non_system_labels_array
@@ -6043,10 +6074,11 @@ get_sofa_feeds() {
 	fi
 }
 
-# Check for updates via the softwareupdate command to create the ${MSU_LIST_LOG} and set the ${msu_list} parameter. This is in a separate function to facilitate list caching and multiple run workflows.
+# Check for updates via the softwareupdate command to create the ${MSU_LIST_LOG} and set the ${msu_list} and ${msu_list_new} parameters. This is in a separate function to facilitate list caching and multiple run workflows.
 # This also sets ${get_msu_list_error} and ${get_msu_list_timeout}.
 get_msu_list() {
 	msu_list="FALSE"
+	msu_list_new="FALSE"
 	
 	if [[ -z "${MSU_LIST_DEBUG_LOG}" ]]; then # Background the softwareupdate checking process and send to ${MSU_LIST_LOG}.
 		local get_msu_list_log="${MSU_LIST_LOG}"
@@ -6057,7 +6089,7 @@ get_msu_list() {
 		[[ ! -f "${MSU_LIST_DEBUG_LOG}" ]] && log_super "Error: Unable to locate debug msu-list.log at: ${MSU_LIST_DEBUG_LOG}"
 		[[ ! -f "${MSU_LIST_DEBUG_LOG}" ]] && exit_error
 		local get_msu_list_log="${MSU_LIST_DEBUG_LOG}"
-		log_super "softwareupdate Status: Debug mode using static updates listing from: ${get_msu_list_log}"
+		log_super "softwareupdate Status: Debug mode using static software update listing from: ${get_msu_list_log}"
 	fi
 	
 	# Watch ${get_msu_list_log} while waiting for the softwareupdate list process to complete. Note this while read loop has a timeout based on ${TIMEOUT_START_SECONDS}.
@@ -6090,6 +6122,7 @@ get_msu_list() {
 	# If the softwareupdate list completed, then collect information.
 	if [[ "${get_msu_list_error}" == "FALSE" ]] && [[ "${get_msu_list_timeout}" == "FALSE" ]]; then
 		msu_list=$(<"${get_msu_list_log}")
+		msu_list_new="TRUE"
 		[[ -z "${MSU_LIST_DEBUG_LOG}" ]] && set_pref_main "MSUListChecksum" "$(md5 -q "${get_msu_list_log}" 2> /dev/null)"
 	else # softwareupdate list failures.
 		[[ "${get_msu_list_error}" == "TRUE" ]] && log_super "softwareupdate Error: macOS software update listing failed, check ${get_msu_list_log} for more detail."
@@ -6099,12 +6132,14 @@ get_msu_list() {
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: get_msu_list_error is: ${get_msu_list_error}"
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: get_msu_list_timeout is: ${get_msu_list_timeout}"
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: msu_list is:\n${msu_list}"
+	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: msu_list_new is: ${msu_list_new}"
 }
 
-# Check for full macOS installers via the mist-cli command to create the ${MACOS_INSTALLERS_LIST_LOG} and set the ${macos_installers_list} parameter. This is in a separate function to facilitate list caching and multiple run workflows.
+# Check for full macOS installers via the mist-cli command to create the ${MACOS_INSTALLERS_LIST_LOG} and set the ${macos_installers_list} and ${macos_installers_list_new} parameters. This is in a separate function to facilitate list caching and multiple run workflows.
 # This also sets ${get_macos_installers_list_error} and ${get_macos_installers_list_timeout}.
 get_macos_installers_list() {
 	macos_installers_list="FALSE"
+	macos_installers_list_new="FALSE"
 	
 	if [[ -z "${MACOS_INSTALLERS_LIST_DEBUG_LOG}" ]]; then # Background the mist-cli list process and send to ${MACOS_INSTALLERS_LIST_LOG}.
 		local get_macos_installers_list_log="${MACOS_INSTALLERS_LIST_LOG}"
@@ -6119,7 +6154,7 @@ get_macos_installers_list() {
 		[[ ! -f "${MACOS_INSTALLERS_LIST_DEBUG_LOG}" ]] && log_super "Error: Unable to locate debug macos-installers-list.log at: ${MACOS_INSTALLERS_LIST_DEBUG_LOG}"
 		[[ ! -f "${MACOS_INSTALLERS_LIST_DEBUG_LOG}" ]] && exit_error
 		local get_macos_installers_list_log="${MACOS_INSTALLERS_LIST_DEBUG_LOG}"
-		log_super "mist-cli Status: Debug mode using static updates listing from: ${get_macos_installers_list_log}"
+		log_super "mist-cli Status: Debug mode using static macOS installers listing from: ${get_macos_installers_list_log}"
 	fi
 	
 	# Watch ${get_macos_installers_list_log} while waiting for the mist-cli list process to complete. Note this while read loop has a timeout based on ${TIMEOUT_START_SECONDS}.
@@ -6150,6 +6185,7 @@ get_macos_installers_list() {
 	# If the mist-cli list completed, then collect information.
 	if [[ "${get_macos_installers_list_error}" == "FALSE" ]] && [[ "${get_macos_installers_list_timeout}" == "FALSE" ]]; then
 		macos_installers_list=$(sed -e '1,/^Identifier/d' -e '/^$/d' < "${get_macos_installers_list_log}")
+		macos_installers_list_new="FALSE"
 		[[ -z "${MACOS_INSTALLERS_LIST_DEBUG_LOG}" ]] && set_pref_main "MacOSInstallersListChecksum" "$(md5 -q "${get_macos_installers_list_log}" 2> /dev/null)"
 	else
 		[[ "${get_macos_installers_list_error}" == "TRUE" ]] && log_super "mist-cli Error: macOS installers listing failed, check ${get_macos_installers_list_log} for more detail."
@@ -6159,12 +6195,13 @@ get_macos_installers_list() {
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: get_macos_installers_list_error is: ${get_macos_installers_list_error}"
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: get_macos_installers_list_timeout is: ${get_macos_installers_list_timeout}"
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: macos_installers_list is:\n${macos_installers_list}"
+	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: macos_installers_list_new is: ${macos_installers_list_new}"
 }
 
 # This is the main workflow for checking all available macOS software including macOS major upgrades, macOS minor updates, and non-system software.
 # This function sets ${msu_macos_major_upgrade_target}, ${installer_macos_major_upgrade_target}, ${msu_macos_minor_update_target}, ${installer_macos_minor_update_target}, ${msu_non_system_targets}, and ${msu_safari_target}.
 # If there is a ${msu_ddm_enforcement_macos_target_version} then this also sets ${msu_ddm_enforcement_macos_target_fire_epoch} appropriately.
-# If there is a ${msu_macos_major_upgrade_target} or a ${msu_macos_minor_update_target} then this also sets ${msu_macos_label}, ${msu_macos_title}, ${msu_macos_version}, ${msu_macos_build}, and ${msu_macos_size}.
+# If there is a ${msu_macos_major_upgrade_target} or a ${msu_macos_minor_update_target} then this also sets ${msu_macos_label}, ${msu_macos_title}, ${msu_macos_version}, ${msu_macos_version_normalized}, ${msu_macos_build}, and ${msu_macos_size}.
 # If there is a ${installer_macos_major_upgrade_target} or ${installer_macos_minor_update_target}, then this also sets ${installer_macos_title}, ${installer_macos_version}, ${installer_macos_build}, and ${installer_macos_size}.
 # If there is ${msu_non_system_targets} then this also sets ${msu_safari_target}, ${msu_non_system_labels_array[]} and ${msu_non_system_titles_array[]}.
 workflow_check_software_status() {
@@ -6291,11 +6328,13 @@ workflow_check_software_status() {
 			log_super "DDM Status: Waiting for confirmation of the pending enforced macOS ${msu_ddm_enforcement_macos_target_version} update..."
 			log show --style compact --predicate 'subsystem CONTAINS "com.apple.SoftwareUpdate" AND (eventMessage CONTAINS "SUCoreDDMActivityScheduler" OR eventMessage CONTAINS[c] "fire")' > "${DDM_LIST_LOG}" 2>&1
 			ddm_list=$(<"${DDM_LIST_LOG}")
+			ddm_list_new="TRUE"
 			set_pref_main "DDMListChecksum" "$(md5 -q "${DDM_LIST_LOG}" 2> /dev/null)"
 			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: ddm_list is:\n${ddm_list}"
+			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: ddm_list_new is: ${ddm_list_new}"
 		fi
 		check_msu_macos_download
-		if [[ "${msu_macos_downloaded_version}" == "${msu_ddm_enforcement_macos_target_version}" ]]; then
+		if [[ "${msu_macos_downloaded_version_normalized}" == "${msu_ddm_enforcement_macos_target_version_normalized}" ]]; then
 			local msu_ddm_enforcement_macos_target_fire_date && msu_ddm_enforcement_macos_target_fire_date=$(echo "${ddm_list}" | grep -E 'Fire date: ' | sort | tail -n 1 | sed -e 's/.*Fire date: //' -e 's/,.*//')
 			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: msu_ddm_enforcement_macos_target_fire_date is: ${msu_ddm_enforcement_macos_target_fire_date}"
 			[[ -n "${msu_ddm_enforcement_macos_target_fire_date}" ]] && msu_ddm_enforcement_macos_target_fire_epoch=$(date -j -f '%a %b %d %T %Y' "${msu_ddm_enforcement_macos_target_fire_date}" +%s 2> /dev/null)
@@ -6367,7 +6406,7 @@ workflow_check_software_status() {
 			fi
 		fi
 		
-		# If there is a ${macos_installers_list} then parse items to create arrays..
+		# If there is a ${macos_installers_list} then parse items to create arrays.
 		if [[ "${workflow_check_software_status_error}" == "FALSE" ]]; then
 			if [[ "${macos_installers_list}" == "FALSE" ]]; then
 				log_super "mist-cli Status: Checking for macOS installers listing did not return any available installers."
@@ -6537,6 +6576,7 @@ workflow_check_software_status() {
 		[[ $(echo "${msu_macos_target}" | grep -c 'Beta') -eq 0 ]] && msu_macos_title=$(echo "${msu_macos_target}" | awk -F ',' '{print $2}' | sed -e 's/.*://g' -e 's/[1-9].*//g' -e 's/ $//g')
 		[[ $(echo "${msu_macos_target}" | grep -c 'Beta') -gt 0 ]] && msu_macos_title="$(echo "${msu_macos_target}" | awk -F ',' '{print $2}' | sed -e 's/.*://g' -e 's/[1-9].*//g' -e 's/ $//g') Beta"
 		msu_macos_version=$(echo "${msu_macos_target}" | awk -F ',' '{print $4}' | sed -e 's/.*://g')
+		msu_macos_version_normalized=$(echo "${msu_macos_version}" | awk -F '.' '{printf "%02d%02d%02d", $1, $2, $3}')
 		msu_macos_build=$(echo "${msu_macos_target}" | awk -F ',' '{print $1}' | sed -e 's/.*://g' -e 's/^.*-//g')
 		msu_macos_size=$(echo "${msu_macos_target}" | awk -F ',' '{print $3}' | sed -e 's/.*://g' -e 's/[^0-9]//g' | awk '{print $1"/1000000 +1"}' | bc)
 		[[ "${msu_macos_major_upgrade_target}" != "FALSE" ]] && log_super "Target: \"Over-the-air\" macOS major upgrade ${msu_macos_title} ${msu_macos_version}-${msu_macos_build} which is a ${msu_macos_size}GB download."
@@ -6636,27 +6676,30 @@ workflow_check_software_status() {
 			set_auto_launch_deferral
 		fi
 	else
-		set_pref_main "LastSuccessfulCheckDate" "$(date +%Y-%m-%d:%H:%M:%S)"
+		[[ "${check_software_status_required}" == "TRUE" ]] && set_pref_main "LastSuccessfulCheckDate" "$(date +%Y-%m-%d:%H:%M:%S)"
 	fi
 }
 
 # MARK: *** Update & Upgrade Downloads ***
 ################################################################################
 
-# This function checks for a downloaded and prepared softwareupdate macOS update/upgrade cache and sets ${msu_macos_downloaded_version}, ${msu_macos_downloaded_version_extra} and ${msu_macos_downloaded_build} accordingly.
+# This function checks for a downloaded and prepared softwareupdate macOS update/upgrade cache and sets ${msu_macos_downloaded_version}, ${msu_macos_downloaded_version_normalized}, ${msu_macos_downloaded_version_extra}, and ${msu_macos_downloaded_build} accordingly.
 check_msu_macos_download() {
 	msu_macos_downloaded_version="FALSE"
+	msu_macos_downloaded_version_normalized="FALSE"
 	msu_macos_downloaded_version_extra="FALSE"
 	msu_macos_downloaded_build="FALSE"
 	local update_asset_attributes && update_asset_attributes=$(defaults read /System/Volumes/Update/Update update-asset-attributes 2>&1)
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: update_asset_attributes is:\n${update_asset_attributes}"
 	if [[ -n "${update_asset_attributes}" ]] && [[ ! $(echo "${update_asset_attributes}" | grep -c 'does not exist') -gt 0 ]] && [[ ! $(echo "${update_asset_attributes}" | grep -c 'not found') -gt 0 ]]; then
 		msu_macos_downloaded_version=$(echo "${update_asset_attributes}" | grep -w 'OSVersion' | awk -F '"' '{print $2;}')
+		msu_macos_downloaded_version_normalized=$(echo "${msu_macos_downloaded_version}" | awk -F '.' '{printf "%02d%02d%02d", $1, $2, $3}')
 		msu_macos_downloaded_version_extra=$(echo "${update_asset_attributes}" | grep -w 'ProductVersionExtra' | awk -F '"' '{print $2;}')
 		[[ -n "${msu_macos_downloaded_version_extra}" ]] && msu_macos_downloaded_version="${msu_macos_downloaded_version} ${msu_macos_downloaded_version_extra}"
 		msu_macos_downloaded_build=$(echo "${update_asset_attributes}" | grep -w 'Build' | awk '{print substr($3, 1, length($3)-1)}')
 	fi
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: msu_macos_downloaded_version is: ${msu_macos_downloaded_version}"
+	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: msu_macos_downloaded_version_normalized is: ${msu_macos_downloaded_version_normalized}"
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: msu_macos_downloaded_version_extra is: ${msu_macos_downloaded_version_extra}"
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: msu_macos_downloaded_build is: ${msu_macos_downloaded_build}"
 }
@@ -6665,7 +6708,7 @@ check_msu_macos_download() {
 get_installer_macos_info() {
 	[[ -d "/Volumes/Shared Support" ]] && diskutil unmount force "/Volumes/Shared Support" > /dev/null 2>&1
 	if [[ -f "${1}/Contents/SharedSupport/SharedSupport.dmg" ]]; then
-		local hidiutil_result && hidiutil_result=$(hdiutil attach -quiet -noverify -nobrowse "${1}/Contents/SharedSupport/SharedSupport.dmg" 2>&1)
+		local hdiutil_result && hdiutil_result=$(hdiutil attach -quiet -noverify -nobrowse "${1}/Contents/SharedSupport/SharedSupport.dmg" 2>&1)
 		sleep 1
 		if [[ -d "/Volumes/Shared Support" ]]; then
 			if [[ -f "/Volumes/Shared Support/com_apple_MobileAsset_MacSoftwareUpdate/com_apple_MobileAsset_MacSoftwareUpdate.xml" ]]; then
@@ -6685,7 +6728,7 @@ get_installer_macos_info() {
 			fi
 		else
 			log_super "Error: Unable to mount macOS installer SharedSupport.dmg for validation."
-			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: hidiutil_result is:\n${hidiutil_result}"
+			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: hdiutil_result is:\n${hdiutil_result}"
 		fi
 	else
 		log_super "Error: Unable to locate macOS installer at: ${1}"
@@ -6786,13 +6829,16 @@ workflow_check_download_status() {
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: msu_macos_label_downloaded is: ${msu_macos_label_downloaded}"
 		[[ $(get_pref "WorkflowDownloadMacOSAuthRequired") == "TRUE" ]] && workflow_download_macos_auth_required="TRUE"
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_download_macos_auth_required is: ${workflow_download_macos_auth_required}"
+		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: msu_macos_downloaded_version_normalized is: ${msu_macos_downloaded_version_normalized}"
+		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: msu_macos_version_normalized is: ${msu_macos_version_normalized}"
 		
 		# If an MSU macOS version is cached then determine if it's valid.
 		if [[ "${msu_macos_downloaded_version}" != "FALSE" ]]; then
-			if [[ "${msu_macos_downloaded_version}" == "${msu_macos_version}" ]] && [[ -z "${msu_macos_label_downloaded}" ]]; then
-				msu_macos_label_downloaded="${msu_macos_label}" && set_pref_main "MacOSMSULabelDownloaded" "${msu_macos_label}"
+			if [[ -z "${msu_macos_label_downloaded}" ]] && [[ $msu_macos_downloaded_version_normalized -eq $msu_macos_version_normalized ]]; then
+				msu_macos_label_downloaded="${msu_macos_label}"
+				set_pref_main "MacOSMSULabelDownloaded" "${msu_macos_label}"
 			fi
-			if [[ "${msu_macos_downloaded_version}" != "${msu_macos_version}" ]]; then
+			if [[ $msu_macos_downloaded_version_normalized -ne $msu_macos_version_normalized ]]; then
 				log_super "Warning: Previously downloaded macOS update/upgrade version ${msu_macos_downloaded_version} doesn't match workflow target version ${msu_macos_version}."
 				msu_macos_download_required="TRUE"
 				msu_macos_download_error="TRUE"
@@ -6933,14 +6979,14 @@ download_macos_msu() {
 	if [[ "${download_msu_macos_start_error}" == "FALSE" ]] && [[ "${download_msu_macos_start_timeout}" == "FALSE" ]] && [[ "${download_msu_macos_timeout_error}" == "FALSE" ]]; then
 		local download_msu_macos_validation_error="TRUE"
 		check_msu_macos_download
-		[[ "${msu_macos_downloaded_version}" == "${msu_macos_version}" ]] && download_msu_macos_validation_error="FALSE"
+		[[ $msu_macos_downloaded_version_normalized -eq $msu_macos_version_normalized ]] && download_msu_macos_validation_error="FALSE"
 	fi
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: download_msu_macos_validation_error is: ${download_msu_macos_validation_error}"
 	
 	# If the macOS update/upgrade is downloaded and prepared, then collect information.
 	if [[ "${download_msu_macos_start_error}" == "FALSE" ]] && [[ "${download_msu_macos_start_timeout}" == "FALSE" ]] && [[ "${download_msu_macos_timeout_error}" == "FALSE" ]] && [[ "${download_msu_macos_validation_error}" == "FALSE" ]]; then
 		log_msu "**** S.U.P.E.R.M.A.N. ${SUPER_VERSION} - DOWNLOAD MACOS VIA SOFTWAREUPDATE COMPLETED ****"
-		log_super_audit "softwareupdate Status: ${msu_macos_title_downloaded} is being applied for pending system restart!"
+		log_super_audit "softwareupdate Status: ${msu_macos_title_downloaded} has been downloaded and prepared."
 		log_metrics "macOS MSU Download Complete: Workflow Elapsed Time" "WorkflowTargetTimestamp"
 		download_macos_msu_error="FALSE"
 		msu_macos_download_required="FALSE"
@@ -7097,8 +7143,8 @@ download_macos_installer() {
 		set_pref_main "MacOSInstallerDownloaded" "${installer_macos_title} ${installer_macos_version}-${installer_macos_build}"
 	else # Some part of the macOS installer download workflow failed.
 		if [[ "${download_installer_macos_start_error}" == "TRUE" ]]; then
-			log_installer "Error: macOS installer download failed start or the requested installer could not be found."
-			log_super "Error: macOS installer download failed start or the requested installer could not be found."
+			log_installer "Error: macOS installer download failed to start or the requested installer could not be found."
+			log_super "Error: macOS installer download failed to start or the requested installer could not be found."
 		elif [[ "${download_installer_macos_start_timeout}" == "TRUE" ]]; then
 			log_installer "Error: macOS installer download failed to start after waiting for ${download_installer_macos_timeout_seconds} seconds."
 			log_super "Error: macOS installer download failed to start after waiting for ${download_installer_macos_timeout_seconds} seconds."
@@ -7261,14 +7307,18 @@ workflow_download_macos() {
 	# Handle download workflow failures.
 	if [[ "${workflow_download_macos_error}" == "TRUE" ]]; then
 		if [[ "${workflow_install_now_active}" == "TRUE" ]]; then # Install now workflow mode.
-			log_super "Error: Download macOS update/upgrade workflow failed, install now workflow can not continue."
-			log_status "Inactive Error: Download macOS update/upgrade workflow failed, install now workflow can not continue."
+			[[ "${dialog_insufficient_storage_error}" == "TRUE" ]] && log_super "Error: Download macOS update/upgrade workflow failed due to insufficient storage, install now workflow can not continue."
+			[[ "${dialog_insufficient_storage_error}" == "TRUE" ]] && log_status "Inactive Error: Download macOS update/upgrade workflow failed due to insufficient storage, install now workflow can not continue."
+			[[ "${dialog_user_auth_error}" == "TRUE" ]] && log_super "Error: Download macOS update/upgrade workflow failed due to user authentication error, install now workflow can not continue."
+			[[ "${dialog_user_auth_error}" == "TRUE" ]] && log_status "Inactive Error: Download macOS update/upgrade workflow failed due to user authentication error, install now workflow can not continue."
 			notification_install_now_failed & disown
 			exit_error
 		else # Default super workflow.
 			deferral_timer_minutes=$deferral_timer_error_minutes
-			log_super "Error: Download macOS update/upgrade workflow failed, trying again in ${deferral_timer_minutes} minutes."
-			log_status "Pending: Download macOS update/upgrade workflow failed, trying again in ${deferral_timer_minutes} minutes."
+			[[ "${dialog_insufficient_storage_error}" == "TRUE" ]] && log_super "Error: Download macOS update/upgrade workflow failed due to insufficient storage, trying again in ${deferral_timer_minutes} minutes."
+			[[ "${dialog_insufficient_storage_error}" == "TRUE" ]] && log_status "Pending: Download macOS update/upgrade workflow failed due to insufficient storage, trying again in ${deferral_timer_minutes} minutes."
+			[[ "${dialog_user_auth_error}" == "TRUE" ]] && log_super "Error: Download macOS update/upgrade workflow failed due to user authentication error, trying again in ${deferral_timer_minutes} minutes."
+			[[ "${dialog_user_auth_error}" == "TRUE" ]] && log_status "Pending: Download macOS update/upgrade workflow failed due to user authentication error, trying again in ${deferral_timer_minutes} minutes."
 			set_auto_launch_deferral
 		fi
 	fi
@@ -7498,7 +7548,7 @@ install_macos_msu() {
 	
 	# The update/upgrade process is backgrounded and is watched via while loops later on.
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: msu_macos_label is: ${msu_macos_label}"
-	if [[ "${current_user_account_name}" == "FALSE" ]]; then # Local user not is logged in.
+	if [[ "${current_user_account_name}" == "FALSE" ]]; then # Local user not is not logged in.
 		echo "${auth_local_password}" | sudo -u root softwareupdate --install "${msu_macos_label}" --restart --force --no-scan --agree-to-license --user "${auth_local_account}" --stdinpass >> "${MSU_WORKFLOW_LOG}" 2>&1 &
 		local install_msu_macos_pid="$!"
 	else # Local user is logged in.
@@ -7520,19 +7570,19 @@ install_macos_msu() {
 	while read -t "${install_msu_macos_timeout_seconds}" -r log_line; do
 		# log_super "Debug Mode: Function ${FUNCNAME[0]}: log_line is:\n${log_line}"
 		if [[ $(echo "${log_line}" | grep -c "Can’t connect") -gt 0 ]] || [[ $(echo "${log_line}" | grep -c "Couldn't communicate") -gt 0 ]]; then
-			download_msu_macos_start_error="CONNECT"
+			install_msu_macos_start_error="CONNECT"
 			break
 		elif [[ $(echo "${log_line}" | grep -c 'No such update') -gt 0 ]]; then
-			download_msu_macos_start_error="NOUPDATE"
+			install_msu_macos_start_error="NOUPDATE"
 			break
 		elif [[ $(echo "${log_line}" | grep -c 'Not enough free disk space') -gt 0 ]]; then
-			download_msu_macos_start_error="SPACE"
+			install_msu_macos_start_error="SPACE"
 			break
 		elif [[ $(echo "${log_line}" | grep -c 'Failed to authenticate') -gt 0 ]]; then
-			download_msu_macos_start_error="AUTH"
+			install_msu_macos_start_error="AUTH"
 			break
 		elif [[ $(echo "${log_line}" | grep -c 'Failed to download') -gt 0 ]]; then
-			download_msu_macos_start_error="FAILED"
+			install_msu_macos_start_error="FAILED"
 			break
 		elif [[ $(echo "${log_line}" | grep -c 'Downloading') -gt 0 ]] && [[ "${install_msu_macos_phase}" == "START" ]]; then
 			msu_macos_title_downloaded="${log_line/Downloading /}"
@@ -7609,7 +7659,7 @@ install_macos_msu() {
 		kill -9 "${install_msu_macos_pid}" > /dev/null 2>&1
 		kick_softwareupdated
 	
-		# Handle workflow failure options.
+		# Handle softwareupdate workflow failure options.
 		unset workflow_restart_validate_active
 		delete_pref_main "WorkflowRestartValidate"
 		if [[ "${workflow_scheduled_install_now_active}" == "TRUE" ]] || [[ "${workflow_install_now_active}" == "TRUE" ]]; then # Install now workflow mode.
@@ -7724,7 +7774,7 @@ install_macos_app() {
 			log_super "Error: Installation of macOS installer application failed to prepare, as indicated by no progress after waiting for ${install_macos_app_timeout_seconds} seconds."
 		fi
 		
-		# Handle workflow failure options.
+		# Handle install macOS app workflow failure options.
 		unset workflow_restart_validate_active
 		delete_pref_main "WorkflowRestartValidate"
 		if [[ "${workflow_scheduled_install_now_active}" == "TRUE" ]] || [[ "${workflow_install_now_active}" == "TRUE" ]]; then # Install now workflow mode.
@@ -7885,7 +7935,7 @@ workflow_install_safari_update_msu() {
 	check_software_status_required="TRUE"
 	workflow_check_software_status
 	
-	# If we had installation failures or there are a Safari update, then try again.
+	# If we had installation failures or there is still a Safari update, then try again.
 	if [[ "${install_safari_update_msu_error}" == "TRUE" ]] || [[ "${msu_safari_target}" != "FALSE" ]]; then
 		log_super "Warning: Failed to install Safari update, retrying installation workflow."
 		install_safari_update_msu
@@ -7967,7 +8017,7 @@ workflow_install_no_user() {
 				else # Target is a macOS upgrade/update via MSU.
 					install_macos_msu
 				fi
-			else # No saved update/upgrade credentials can not enforce macOS upgrade/update.
+			else # Without saved credentials, the macOS update/upgrade can't be enforced.
 				log_super "Auth Error: No saved Apple silicon credentials and no active logged in user."
 				workflow_install_macos_no_user_error="TRUE"
 			fi
@@ -7979,11 +8029,15 @@ workflow_install_no_user() {
 	else # Workflows when there are no macOS updates/upgrades.
 		if [[ "${workflow_restart_without_updates}" == "TRUE" ]]; then # If requested, restart without updates.
 			[[ -n "${install_jamf_policy_triggers}" ]] && run_jamf_pro_policy_triggers
-			workflow_restart_validate_active="TRUE"
-			set_pref_main "WorkflowRestartValidate" "RESTART"
-			[[ "${workflow_scheduled_install_active}" == "TRUE" ]] && delete_pref_main "WorkflowScheduledInstall" && delete_pref_main "WorkflowScheduledInstallNow"
-			log_super_audit "Status: Restarting computer in one minute..."
-			shutdown -o -r +1 > /dev/null 2>&1 & disown -a
+			if [[ "${test_mode}" != "TRUE" ]]; then
+				workflow_restart_validate_active="TRUE"
+				set_pref_main "WorkflowRestartValidate" "RESTART"
+				[[ "${workflow_scheduled_install_active}" == "TRUE" ]] && delete_pref_main "WorkflowScheduledInstall" && delete_pref_main "WorkflowScheduledInstallNow"
+				log_super_audit "Status: Restarting computer in one minute..."
+				shutdown -o -r +1 > /dev/null 2>&1 & disown -a
+			else
+				log_super "Test Mode: Skipping the restart without updates workflow."
+			fi
 		else # Option to restart without updates is not enabled.
 			if [[ "${install_jamf_policy_triggers_without_restarting}" == "TRUE" ]] && [[ -n "${install_jamf_policy_triggers}" ]]; then
 				run_jamf_pro_policy_triggers
@@ -7995,7 +8049,7 @@ workflow_install_no_user() {
 	fi
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_install_macos_no_user_error is: ${workflow_install_macos_no_user_error}"
 	
-	# Handle workflow failure options.
+	# Handle install no user workflow failure options.
 	if [[ "${workflow_install_macos_no_user_error}" == "TRUE" ]]; then
 		if [[ "${workflow_install_now_active}" == "TRUE" ]]; then # Install now workflow mode.
 			log_super "Error: macOS update/upgrade workflow failed, install now workflow can not continue."
@@ -8108,17 +8162,25 @@ workflow_install_active_user() {
 	fi
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_install_macos_active_user_error is: ${workflow_install_macos_active_user_error}"
 	
-	# Handle workflow failure options.
+	# Handle install active user workflow failure options.
 	if [[ "${workflow_install_macos_active_user_error}" == "TRUE" ]]; then
 		if [[ "${workflow_scheduled_install_now_active}" == "TRUE" ]] || [[ "${workflow_install_now_active}" == "TRUE" ]]; then # Install now workflow mode.
-			log_super "Error: macOS update/upgrade workflow failed, install now workflow can not continue."
-			log_status "Inactive Error: macOS update/upgrade workflow failed, install now workflow can not continue."
+			[[ "${dialog_insufficient_storage_error}" == "TRUE" ]] && log_super "Error: macOS update/upgrade workflow failed due to insufficient storage, install now workflow can not continue."
+			[[ "${dialog_insufficient_storage_error}" == "TRUE" ]] && log_status "Inactive Error: macOS update/upgrade workflow failed due to insufficient storage, install now workflow can not continue."
+			[[ "${dialog_power_required_error}" == "TRUE" ]] && log_super "Error: macOS update/upgrade workflow failed due to insufficient power, install now workflow can not continue."
+			[[ "${dialog_power_required_error}" == "TRUE" ]] && log_status "Inactive Error: macOS update/upgrade workflow failed due to insufficient power, install now workflow can not continue."
+			[[ "${dialog_user_auth_error}" == "TRUE" ]] && log_super "Error: macOS update/upgrade workflow failed due to user authentication error, install now workflow can not continue."
+			[[ "${dialog_user_auth_error}" == "TRUE" ]] && log_status "Inactive Error: macOS update/upgrade workflow failed due to user authentication error, install now workflow can not continue."
 			notification_install_now_failed & disown
 			exit_error
 		else # Default super workflow.
 			deferral_timer_minutes=$deferral_timer_error_minutes
-			log_super "Error: macOS update/upgrade workflow failed, trying again in ${deferral_timer_minutes} minutes."
-			log_status "Pending: macOS update/upgrade workflow failed, trying again in ${deferral_timer_minutes} minutes."
+			[[ "${dialog_insufficient_storage_error}" == "TRUE" ]] && log_super "Error: macOS update/upgrade workflow failed due to insufficient storage, trying again in ${deferral_timer_minutes} minutes."
+			[[ "${dialog_insufficient_storage_error}" == "TRUE" ]] && log_status "Pending: macOS update/upgrade workflow failed due to insufficient storage, trying again in ${deferral_timer_minutes} minutes."
+			[[ "${dialog_power_required_error}" == "TRUE" ]] && log_super "Error: macOS update/upgrade workflow failed due to insufficient power, trying again in ${deferral_timer_minutes} minutes."
+			[[ "${dialog_power_required_error}" == "TRUE" ]] && log_status "Pending: macOS update/upgrade workflow failed due to insufficient power, trying again in ${deferral_timer_minutes} minutes."
+			[[ "${dialog_user_auth_error}" == "TRUE" ]] && log_super "Error: macOS update/upgrade workflow failed due to user authentication error, trying again in ${deferral_timer_minutes} minutes."
+			[[ "${dialog_user_auth_error}" == "TRUE" ]] && log_status "Pending: macOS update/upgrade workflow failed due to user authentication error, trying again in ${deferral_timer_minutes} minutes."
 			notification_failed & disown
 			set_auto_launch_deferral
 		fi
@@ -8151,8 +8213,8 @@ workflow_restart_validate() {
 		check_software_status_required="FALSE"
 	elif [[ "${installer_macos_major_upgrade_target}" == "FALSE" ]] && [[ "${installer_macos_minor_update_target}" == "FALSE" ]] && [[ "${msu_macos_major_upgrade_target}" == "FALSE" ]] && [[ "${msu_macos_minor_update_target}" == "FALSE" ]] && [[ "${msu_non_system_targets}" == "TRUE" ]]; then
 		deferral_timer_minutes=$DEFERRAL_TIMER_VALIDATION_ERROR_MINUTES
-		log_super "Error: Some non-system macOS software updates remain available for installation, trying restart validation workflow again in ${deferral_timer_minutes} minutes."
-		log_status "Pending: Some non-system macOS software updates remain available for installation, trying restart validation workflow again in ${deferral_timer_minutes} minutes."
+		log_super "Error: Some non-system macOS software updates remain available for installation, trying the restart validation workflow again in ${deferral_timer_minutes} minutes."
+		log_status "Pending: Some non-system macOS software updates remain available for installation, trying the restart validation workflow again in ${deferral_timer_minutes} minutes."
 		set_auto_launch_deferral
 	else
 		log_super_audit "Warning: Some macOS software updates/upgrades did not complete after last restart, continuing workflow."
@@ -8165,8 +8227,8 @@ workflow_restart_validate() {
 	[[ "${jamf_pro_binary_valid}" == "TRUE" ]] && [[ "${check_jamf_pro_service_error}" == "FALSE" ]] && run_jamf_pro_check_in_policy
 	if [[ "${check_jamf_pro_service_error}" == "TRUE" ]]; then
 		deferral_timer_minutes=$DEFERRAL_TIMER_VALIDATION_ERROR_MINUTES
-		log_super "Error: Unable to submit inventory or perform check-in via Jamf Pro, trying restart validation workflow again in ${deferral_timer_minutes} minutes."
-		log_status "Pending: Unable to submit inventory or perform check-in via Jamf Pro, trying restart validation workflow again in ${deferral_timer_minutes} minutes."
+		log_super "Error: Unable to submit inventory or perform check-in via Jamf Pro, trying the restart validation workflow again in ${deferral_timer_minutes} minutes."
+		log_status "Pending: Unable to submit inventory or perform check-in via Jamf Pro, trying the restart validation workflow again in ${deferral_timer_minutes} minutes."
 		set_auto_launch_deferral
 	fi
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: Main preference file after workflow_restart_validate: ${SUPER_MAIN_PLIST}:\n$(defaults read "${SUPER_MAIN_PLIST}" 2> /dev/null)"
@@ -8265,7 +8327,7 @@ run_jamf_pro_policy_triggers() {
 	# Wrap-up Jamf Pro Policies workflow.
 	if [[ "${jamf_pro_policy_error}" != "TRUE" ]]; then
 		log_super_audit "Status: All Jamf Pro Policies completed."
-	else # Handle workflow failure options.
+	else # Handle Jamf Pro policy workflow failure options.
 		if [[ "${workflow_scheduled_install_now_active}" == "TRUE" ]] || [[ "${workflow_install_now_active}" == "TRUE" ]]; then # Install now workflow mode.
 			log_super "Error: Some Jamf Pro Policies failed, install now workflow can not continue."
 			log_status "Inactive Error: Some Jamf Pro Policies failed, install now workflow can not continue."
@@ -8893,7 +8955,7 @@ set_display_config() {
 			delete_pref_main "DisplayIconOverlayDarkCachedOrigin"
 			[[ -f "${display_icon_overlay_dark_cache}" ]] && rm -f "${display_icon_overlay_dark_cache}" > /dev/null 2>&1
 			if [[ "${display_icon_overlay_dark}" =~ ${REGEX_HTML_URL} ]]; then
-				log_super "Display Status: Attempting to download and cache new display icon overlay (dark mode) ..."
+				log_super "Display Status: Attempting to download and cache new display icon overlay (dark mode)..."
 				local get_display_asset_result && get_display_asset_result=$(get_display_asset "${display_icon_overlay_dark}")
 				if [[ $(echo "${get_display_asset_result}" | head -1 | grep -c 'ERROR') -eq 0 ]]; then
 					display_icon_overlay_dark_path="${DISPLAY_ICON_OVERLAY_DARK_CACHE_PATH}.${get_display_asset_result##*.}"
@@ -9004,7 +9066,7 @@ set_display_config() {
 	set_display_config_ready="TRUE"
 }
 
-# Set a variety of display configurations based on ${workflow_target} including ${display_string_target}, non-customized ${display_icon_*},and ${display_string_infobox}.
+# Set a variety of display configurations based on ${workflow_target} including ${display_string_target}, and non-customized ${display_icon_*}.
 set_display_workflow_target(){
 	local previous_umask && previous_umask=$(umask) && umask 066
 	{ [[ -n "${test_display_function_option}" ]] || [[ "${verbose_mode}" == "TRUE" ]]; } && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_target is: ${workflow_target}"
@@ -9128,7 +9190,7 @@ set_display_infobox() {
 		[[ -n "${display_string_deadline_count}" ]] && [[ $display_string_deadline_count -eq 0 ]] && display_string_infobox+="__${DISPLAY_STRING_INFO_BOX_DEFERRALS_REMAINING}__${DISPLAY_STRING_BR}${DISPLAY_STRING_INFO_BOX_DEADLINE_NONE}"
 		[[ -z "${display_string_deadline_count}" ]] && display_string_infobox+="__${DISPLAY_STRING_INFO_BOX_DEFERRALS_REMAINING}__${DISPLAY_STRING_BR}${DISPLAY_STRING_INFO_BOX_DEFERRALS_UNLIMITED}"
 	else # dialog_schedule_reminder()
-		[[ "${workflow_scheduled_ddm_enforcement}" == "TRUE" ]] && display_string_infobox+="__${DISPLAY_STRING_INFO_BOX_SCHEDULED_RESTART}__${DISPLAY_STRING_BR}${display_string_deadline_scheduled_date}"
+		[[ "${workflow_scheduled_ddm_enforcement_active}" == "TRUE" ]] && display_string_infobox+="__${DISPLAY_STRING_INFO_BOX_SCHEDULED_RESTART}__${DISPLAY_STRING_BR}${display_string_deadline_scheduled_date}"
 		[[ "${scheduled_install_user_choice_active}" == "TRUE" ]] && display_string_infobox+="__${DISPLAY_STRING_INFO_BOX_RESCHEDULE_DEADLINE}__${DISPLAY_STRING_BR}${display_string_deadline_scheduled_date}"
 		[[ "${scheduled_install_user_choice_active}" != "TRUE" ]] && [[ "${display_action_type}" == "RESTART" ]] && display_string_infobox+="__${DISPLAY_STRING_INFO_BOX_SCHEDULED_RESTART}__${DISPLAY_STRING_BR}${display_string_deadline_scheduled_date}"
 		[[ "${scheduled_install_user_choice_active}" != "TRUE" ]] && [[ "${display_action_type}" == "INSTALL" ]] && display_string_infobox+="__${DISPLAY_STRING_INFO_BOX_SCHEDULED_INSTALL}__${DISPLAY_STRING_BR}${display_string_deadline_scheduled_date}"
@@ -9315,7 +9377,7 @@ set_deferral_menu() {
 				[[ $((deferral_timer_menu_minutes_array[array_index] % 60)) -eq 0 ]] && deferral_timer_menu_display_array[array_index]="${DISPLAY_STRING_DEFER} $((deferral_timer_menu_minutes_array[array_index] / 60)) ${DISPLAY_STRING_HOURS}"
 				[[ $((deferral_timer_menu_minutes_array[array_index] % 60)) -ne 0 ]] && deferral_timer_menu_display_array[array_index]="${DISPLAY_STRING_DEFER} $((deferral_timer_menu_minutes_array[array_index] / 60)) ${DISPLAY_STRING_HOURS} ${DISPLAY_STRING_AND} $((deferral_timer_menu_minutes_array[array_index] % 60)) ${DISPLAY_STRING_MINUTES}"
 			elif [[ $deferral_timer_days_away -eq 1 ]]; then
-				deferral_timer_menu_display_array[array_index]="${DISPLAY_STRING_DEFER_TOMORROW}"
+				deferral_timer_menu_display_array[array_index]="${DISPLAY_STRING_DEFER_TOMORROW} ($((deferral_timer_menu_minutes_array[array_index] / 60)) ${DISPLAY_STRING_HOURS})"
 			else
 				deferral_timer_menu_display_array[array_index]="${DISPLAY_STRING_DEFER_UNTIL} $(date -r "${deferral_timer_epoch_temp}" "+${DISPLAY_STRING_DATE_FORMAT}")"
 			fi
@@ -9356,7 +9418,7 @@ set_deferral_button() {
 		[[ $((deferral_timer_minutes % 60)) -eq 0 ]] && display_string_defer_button="${DISPLAY_STRING_DEFER} $((deferral_timer_minutes / 60)) ${DISPLAY_STRING_HOURS}"
 		[[ $((deferral_timer_minutes % 60)) -ne 0 ]] && display_string_defer_button="${DISPLAY_STRING_DEFER} $((deferral_timer_minutes / 60)) ${DISPLAY_STRING_HOURS} ${DISPLAY_STRING_AND} $((deferral_timer_minutes % 60)) ${DISPLAY_STRING_MINUTES}"
 	elif [[ $deferral_timer_days_away -eq 1 ]]; then
-		display_string_defer_button="${DISPLAY_STRING_DEFER_TOMORROW}"
+		display_string_defer_button="${DISPLAY_STRING_DEFER_TOMORROW} ($((deferral_timer_minutes / 60)) ${DISPLAY_STRING_HOURS})"
 	else
 		display_string_defer_button="${DISPLAY_STRING_DEFER_UNTIL} $(date -r "${deferral_timer_epoch_temp}" "+${DISPLAY_STRING_DATE_FORMAT}")"
 	fi
@@ -9398,11 +9460,11 @@ open_notification_swift_dialog() {
 	{ [[ -n "${test_display_function_option}" ]] || [[ "${verbose_mode}" == "TRUE" ]]; } && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: display_message_temp_md is: ${display_message_temp_md}"
 	{ [[ -n "${test_display_function_option}" ]] || [[ "${verbose_mode}" == "TRUE" ]]; } && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: display_message_temp_md content is:\n$(cat "${display_message_temp_md}" 2> /dev/null)\n"
 	
-	# Kill any previous notifications so new ones can take its place.
+	# Kill any previous notifications so new ones can take their place.
 	echo "quit:" >> "${SWIFT_DIALOG_COMMAND_FILE}" && sleep 0.1
 	killall -9 "dialog" "Dialog" > /dev/null 2>&1
 	
-	# Start swift Dialog and wait for ${display_notification_result} and ${display_notification_return}.
+	# Start swiftDialog and wait for ${display_notification_result} and ${display_notification_return}.
 	log_super "Display Status: Opening ${FUNCNAME[1]}..."
 	[[ -n "${test_display_function_option}" ]] && log_super "Test Display Function Warning: If there are no display buttons, then you must use the COMMAND+S keyboard shortcut to close the test window."
 	[[ -z "${test_display_function_option}" ]] && log_metrics "Open ${FUNCNAME[1]}: Workflow Elapsed Time" "WorkflowTargetTimestamp"
@@ -9417,7 +9479,7 @@ open_dialog_swift_dialog() {
 	# Append default and optional display dialog configurations to the json passed in as ${1}.
 	local display_window_height="${DISPLAY_DIALOG_WINDOW_SIZE_HEIGHT_PIXELS}"
 	[[ "${display_dialog_banner_path}" != "FALSE" ]] && display_window_height=$((display_window_height + DISPLAY_DIALOG_BANNER_HEIGHT_PIXELS))
-	[[ "${display_string_deadline}" != "FALSE" ]] && display_window_height=$((display_window_height + DISPLAY_NOTIFICATION_MESSAGE_DEADLINE_ADD_HEIGHT_PIXELS))
+	[[ "${display_string_deadline}" != "FALSE" ]] && display_window_height=$((display_window_height + DISPLAY_DIALOG_MESSAGE_DEADLINE_ADD_HEIGHT_PIXELS))
 	local open_dialog_json && open_dialog_json=$(echo "${1}" | jq --arg window_width "${DISPLAY_DIALOG_WINDOW_SIZE_WIDTH_PIXELS}" --arg window_height "${display_window_height}" --arg display_icon_size "${DISPLAY_DIALOG_ICON_SIZE_PIXELS}" --arg display_message "${display_message_temp_md}" '. + { "json": true, "ontop": true, "showonallscreens": true, "ignorednd": true, "quitkey": "s", "position": "center", "width": $window_width, "height": $window_height, "iconsize": $display_icon_size, "title": "none", "message": $display_message }')
 	[[ "${display_dialog_banner_path}" != "FALSE" ]] && [[ "${current_user_appearance_mode}" == "LIGHT" ]] && open_dialog_json=$(echo "${open_dialog_json}" | jq --arg display_banner "${display_dialog_banner_path}" --arg display_banner_height "${DISPLAY_DIALOG_BANNER_HEIGHT_PIXELS}" '. + { "bannerimage": $display_banner, "bannerheight": $display_banner_height }')
 	[[ "${display_dialog_banner_dark_path}" != "FALSE" ]] && [[ "${current_user_appearance_mode}" == "DARK" ]] && open_dialog_json=$(echo "${open_dialog_json}" | jq --arg display_banner "${display_dialog_banner_dark_path}" --arg display_banner_height "${DISPLAY_DIALOG_BANNER_HEIGHT_PIXELS}" '. + { "bannerimage": $display_banner, "bannerheight": $display_banner_height }')
@@ -9435,7 +9497,7 @@ open_dialog_swift_dialog() {
 	{ [[ -n "${test_display_function_option}" ]] || [[ "${verbose_mode}" == "TRUE" ]]; } && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: display_message_temp_md is: ${display_message_temp_md}"
 	{ [[ -n "${test_display_function_option}" ]] || [[ "${verbose_mode}" == "TRUE" ]]; } && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: display_message_temp_md content is:\n$(cat "${display_message_temp_md}" 2> /dev/null)\n"
 	
-	# Kill any previous notifications so new ones can take its place.
+	# Kill any previous notifications so new ones can take their place.
 	echo "quit:" >> "${SWIFT_DIALOG_COMMAND_FILE}" && sleep 0.1
 	killall -9 "dialog" "Dialog" > /dev/null 2>&1
 	
@@ -9448,9 +9510,11 @@ open_dialog_swift_dialog() {
 		local dialog_metrics_counter_pid="$!"
 	fi
 	
-	# Start swift Dialog and wait for ${display_dialog_result} and ${display_dialog_return}.
+	# Start swiftDialog and wait for ${display_dialog_result} and ${display_dialog_return}.
 	[[ -z $dialog_timeout_seconds ]] && log_super "Display Status: Opening ${FUNCNAME[1]} with no dialog timeout..."
+	[[ -z $dialog_timeout_seconds ]] && log_status "Running: Opening ${FUNCNAME[1]} with no dialog timeout..."
 	[[ -n $dialog_timeout_seconds ]] && log_super "Display Status: Opening ${FUNCNAME[1]} with a ${dialog_timeout_seconds} second timeout..."
+	[[ -n $dialog_timeout_seconds ]] && log_status "Running: Opening ${FUNCNAME[1]} with a ${dialog_timeout_seconds} second timeout..."
 	[[ -n "${test_display_function_option}" ]] && log_super "Test Display Function Warning: If there are no display buttons, then you must use the COMMAND+S keyboard shortcut to close the test window."
 	display_dialog_result=$("${SWIFT_DIALOG_BINARY}" --jsonstring "$(jq -c . <<< "${open_dialog_json}")")
 	display_dialog_return="$?"
@@ -9816,7 +9880,7 @@ dialog_insufficient_storage() {
 					log_metrics "Dialog Insufficient Storage Success: Workflow Elapsed Time" "WorkflowTargetTimestamp"
 					break
 				fi
-			else # "${check_storage_available_error}" == "FALSE"
+			else # "${check_storage_available_error}" == "TRUE"
 				dialog_insufficient_storage_error="TRUE"
 				break
 			fi
@@ -9887,7 +9951,7 @@ dialog_power_required() {
 		done
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: power_required_charger_connected is: ${power_required_charger_connected}"
 		
-		# If there still is no AC power, then exit.
+		# If there still is no AC power, then error.
 		if [[ "${power_required_charger_connected}" == "FALSE" ]]; then
 			[[ -n "${dialog_timeout_seconds}" ]] && log_super "Error: Waiting for user to connect AC power timed out after ${dialog_timeout_seconds} seconds."
 			dialog_power_required_error="TRUE"
@@ -9951,13 +10015,14 @@ dialog_user_choice() {
 	if [[ -z "${test_display_function_option}" ]]; then
 		case $display_dialog_return in
 		0)
-			log_super "Status: User chose to install now."
+			[[ "${display_action_type}" == "RESTART" ]] && log_super "Status: User chose to restart now."
+			[[ "${display_action_type}" == "INSTALL" ]] && log_super "Status: User chose to install now."
 			log_metrics "Dialog User Choice Installation: Workflow Elapsed Time" "WorkflowTargetTimestamp"
 			workflow_install_active_user # This function includes internal power, storage, and Apple silicon authentication checks. Sub-functions include test mode logic.
 			;;
 		3)
 			log_super "Status: User chose to schedule the installation."
-			log_metrics "Dialog User Choice scheduled installation: Workflow Elapsed Time" "WorkflowTargetTimestamp"
+			log_metrics "Dialog User Choice Scheduled Installation: Workflow Elapsed Time" "WorkflowTargetTimestamp"
 			dialog_user_schedule # This function includes all workflows to facilitate user schedule selection.
 			;;
 		4)
@@ -10058,7 +10123,7 @@ dialog_user_schedule() {
 			local dialog_user_schedule_selection_epoch && dialog_user_schedule_selection_epoch=$(date -j -f %Y-%m-%d:%H:%M:%S "${dialog_user_schedule_selection_date}:${dialog_user_schedule_selection_time}:00" +%s)
 			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: dialog_user_schedule_selection_epoch is: ${dialog_user_schedule_selection_epoch}"
 			if [[ $dialog_user_schedule_selection_epoch -lt $dialog_user_schedule_select_minimum_epoch ]]; then
-				log_super "Warning: Adjusting user selected scheduled installation because it's in the past or less than two minutes from now."
+				log_super "Warning: Adjusting user selected scheduled installation because it's in the past or less than ${DIALOG_USER_SCHEDULE_SELECT_MINIMUM_MINUTES} minutes from now."
 				workflow_scheduled_install=$(date -r "${dialog_user_schedule_select_minimum_epoch}" +%Y-%m-%d:%H:%M)
 			fi
 			if [[ -n "${deadline_epoch}" ]] && [[ $dialog_user_schedule_selection_epoch -gt $deadline_epoch ]]; then
@@ -10072,7 +10137,7 @@ dialog_user_schedule() {
 				set_schedule_workflow_active_adjustments
 				if [[ -n "${workflow_scheduled_install_adjusted}" ]]; then
 					workflow_scheduled_install="${workflow_scheduled_install_adjusted}"
-					[[ "${scheduled_install_user_choice_adjusted}" == "TRUE" ]] && log_super "Status: Setting new user selected scheduled installation for $(date -j -f %Y-%m-%d "${workflow_scheduled_install:0:10}" +%a | tr '[:lower:]' '[:upper:]') ${workflow_scheduled_install} which is the start of a workflow active time frame that closest matches the user's choice."
+					[[ "${scheduled_install_user_choice_adjusted}" == "TRUE" ]] && log_super "Status: Setting new user selected scheduled installation for $(date -j -f %Y-%m-%d "${workflow_scheduled_install:0:10}" +%a | tr '[:lower:]' '[:upper:]') ${workflow_scheduled_install} which is the start of a workflow active time frame that most closely matches the user's choice."
 				else
 					log_super "Warning: The current user selected scheduled installation for $(date -j -f %Y-%m-%d "${workflow_scheduled_install:0:10}" +%a | tr '[:lower:]' '[:upper:]') ${workflow_scheduled_install} is overriding the schedule workflow active option because no coordinating time frame could be resolved."
 				fi
@@ -10216,13 +10281,15 @@ dialog_soft_deadline() {
 	if [[ -z "${test_display_function_option}" ]]; then
 		case $display_dialog_return in
 		4)
-			log_super "Status: Display timeout automatically chose to restart."
+			[[ "${display_action_type}" == "RESTART" ]] && log_super "Status: Display timeout automatically chose to restart."
+			[[ "${display_action_type}" == "INSTALL" ]] && log_super "Status: Display timeout automatically chose to install."
 			log_metrics "Dialog Soft Deadline Timeout Installation: Workflow Elapsed Time" "WorkflowTargetTimestamp"
 			;;
 		*)
 			[[ $display_dialog_return -ne 0 ]] && [[ $display_dialog_return -ne 10 ]] && log_super "Display Warning: ${FUNCNAME[0]} returned an unexpected code: ${display_dialog_return}"
 			[[ $display_dialog_return -eq 10 ]] && log_super "Display Warning: User attempted to force quit the dialog."
-			log_super "Status: User chose to restart."
+			[[ "${display_action_type}" == "RESTART" ]] && log_super "Status: User chose to restart."
+			[[ "${display_action_type}" == "INSTALL" ]] && log_super "Status: User chose to install."
 			log_metrics "Dialog Soft Deadline User Installation: Workflow Elapsed Time" "WorkflowTargetTimestamp"
 			;;
 		esac
@@ -10497,7 +10564,7 @@ main() {
 			workflow_target_log_string="${workflow_target} MINOR UPDATE VIA INSTALLER"
 		fi
 		if [[ "${msu_non_system_targets}" == "TRUE" ]]; then
-			log_super "Status: Non-system updates will be installed immediately after the system restarts from the pending macOS major upgrade."
+			log_super "Status: Non-system updates will be installed immediately after the system restarts from the pending macOS installer update/upgrade."
 			if [[ "${install_safari_updates_without_restarting}" == "TRUE" ]] && [[ "${msu_safari_target}" != "FALSE" ]]; then
 				log_super "Warning: To force Safari updates to install before a macOS update/upgrade you must also enable the --install-prioritize-non-restart-updates option."
 			elif [[ "${install_non_system_updates_without_restarting}" == "TRUE" ]]; then
@@ -10843,8 +10910,8 @@ main() {
 			[[ "${jamf_pro_binary_valid}" == "TRUE" ]] && [[ "${check_jamf_pro_service_error}" == "FALSE" ]] && run_jamf_pro_check_in_policy
 			if [[ "${check_jamf_pro_service_error}" == "TRUE" ]]; then
 				deferral_timer_minutes=$DEFERRAL_TIMER_VALIDATION_ERROR_MINUTES
-				log_super "Error: Unable to submit inventory or perform check-in via Jamf Pro, trying restart validation workflow again in ${deferral_timer_minutes} minutes."
-				log_status "Pending: Unable to submit inventory or perform check-in via Jamf Pro, trying restart validation workflow again in ${deferral_timer_minutes} minutes."
+				log_super "Error: Unable to submit inventory or perform check-in via Jamf Pro, trying the only download workflow again in ${deferral_timer_minutes} minutes."
+				log_status "Pending: Unable to submit inventory or perform check-in via Jamf Pro, trying the only download workflow again in ${deferral_timer_minutes} minutes."
 				set_auto_launch_deferral
 			fi
 		fi

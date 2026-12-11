@@ -30,6 +30,8 @@
 	<true/>
 	<key>WorkflowOnlyDownload</key>
 	<true/>
+	<key>WorkflowOnlyDDMEnforcement</key>
+	<true/>
 	<key>WorkflowRequireActiveUser</key>
 	<true/>
 	<key>WorkflowRestartWithoutUpdates</key>
@@ -51,11 +53,15 @@
 	<key>DeferralTimerWorkflowRelaunch</key>
 	<string>360</string>
 	<key>ScheduleWorkflowActive</key>
-	<string>TUE:13:00-17:00,WED:13:00-17:00,THU:13:00-17:00</string>
+	<string>SAT,SUN,TUE:13:00-17:00,WED:13:00-17:00,THU:13:00-17:00</string>
 	<key>ScheduleDeferredStartFile</key>
 	<string>/var/db/.MySetupDone</string>
 	<key>ScheduleDeferredStartDays</key>
 	<string>7</string>
+	<key>ScheduleAutomaticDownloadMaxDays</key>
+	<string>5</string>
+	<key>ScheduleZeroDateDisableSOFA</key>
+	<true/>
 	<key>ScheduleZeroDateManual</key>
 	<string>2026-09-21:00:00</string>
 	<key>ScheduledInstallDays</key>
@@ -86,6 +92,8 @@
 	<string>2023-09-27:00:00</string>
 	<key>DialogTimeoutDefault</key>
 	<string>600</string>
+	<key>DialogTimeoutUserOnboarding</key>
+	<string>600</string>
 	<key>DialogTimeoutUserAuth</key>
 	<string>600</string>
 	<key>DialogTimeoutUserChoice</key>
@@ -98,6 +106,10 @@
 	<string>600</string>
 	<key>DialogTimeoutPowerRequired</key>
 	<string>600</string>
+	<key>DisplayUserOnboarding</key>
+	<true/>
+	<key>DisplayUserOnboardingExclusions</key>
+	<string>localadmin,jamfadmin</string>
 	<key>DisplayDialogBanner</key>
 	<string>/path/to/image</string>
 	<key>DisplayDialogBannerDark</key>
@@ -122,12 +134,14 @@
 	<string>/path/to/image</string>
 	<key>DisplayHideBackground</key>
 	<string>DEADLINE,INSTALLNOW</string>
+	<key>DisplayMovable</key>
+	<string>ERROR</string>
 	<key>DisplaySilently</key>
 	<string>INSTALLNOW</string>
 	<key>DisplayNotificationsCentered</key>
 	<string>DEADLINE,INSTALLNOW</string>
 	<key>DisplayConfigCustomFolder</key>
-	<string>/local/path</string>
+	<string>/Library/Application Support/super/display/pretendco</string>
 	<key>ConfigCodeSignature</key>
 	<string>pretendco.com</string>
 	<key>ConfigTempOverride</key>

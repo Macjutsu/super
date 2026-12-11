@@ -7,8 +7,8 @@
 # This script is run by launchd every 60 seconds per the /Library/LaunchDaemons/com.macjutsu.super.plist LaunchDaemon.
 # This script validates the super-starter and super scripts and checks a variety of settings to ensure that the super script workflow only starts when necessary.
 export PATH=/usr/bin:/bin:/usr/sbin:/sbin
-readonly SUPER_VERSION="6.0.0-rc2"
-readonly SUPER_DATE="2026-12-04"
+readonly SUPER_VERSION="6.0.0-rc3"
+readonly SUPER_DATE="2026-12-11"
 readonly SUPER_PID_FILE="/var/run/super.pid"
 readonly SUPER_PLIST="/Library/Preferences/com.macjutsu.super.plist"
 readonly SUPER_LOG="/var/log/super.log"

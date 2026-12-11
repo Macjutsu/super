@@ -94,6 +94,8 @@
                   <string>600</string>
                   <key>DialogTimeoutUserChoice</key>
                   <string>600</string>
+                  <key>DialogTimeoutUserOnboarding</key>
+                  <string>600</string>
                   <key>DialogTimeoutUserSchedule</key>
                   <string>600</string>
                   <key>DisplayBackground</key>
@@ -101,7 +103,7 @@
                   <key>DisplayBackgroundDark</key>
                   <string>/path/to/image</string>
                   <key>DisplayConfigCustomFolder</key>
-                  <string>/local/path</string>
+                  <string>/Library/Application Support/super/display/pretendco</string>
                   <key>DisplayDialogBanner</key>
                   <string>/path/to/image</string>
                   <key>DisplayDialogBannerDark</key>
@@ -122,10 +124,16 @@
                   <string>/path/to/image</string>
                   <key>DisplayMoreInfoCustomURL</key>
                   <string>https://sofa.macadmins.io</string>
+                  <key>DisplayMovable</key>
+                  <string>ERROR</string>
                   <key>DisplayNotificationsCentered</key>
                   <string>DEADLINE,INSTALLNOW</string>
                   <key>DisplaySilently</key>
                   <string>INSTALLNOW</string>
+                  <key>DisplayUserOnboarding</key>
+                  <true/>
+                  <key>DisplayUserOnboardingExclusions</key>
+                  <string>localadmin,jamfadmin</string>
                   <key>InstallJamfPolicyTriggers</key>
                   <string>trigger1,trigger2,trigger3</string>
                   <key>InstallJamfPolicyTriggersWithoutRestarting</key>
@@ -150,12 +158,16 @@
                   <string>https://sofa.example.domain.com/v2/macos_data_feed.json</string>
                   <key>SOFASafariCustomURL</key>
                   <string>https://sofa.example.domain.com/v2/safari_data_feed.json</string>
+                  <key>ScheduleAutomaticDownloadMaxDays</key>
+                  <string>5</string>
                   <key>ScheduleDeferredStartDays</key>
                   <string>7</string>
                   <key>ScheduleDeferredStartFile</key>
                   <string>/var/db/.MySetupDone</string>
                   <key>ScheduleWorkflowActive</key>
-                  <string>TUE:13:00-17:00,WED:13:00-17:00,THU:13:00-17:00</string>
+                  <string>SAT,SUN,TUE:13:00-17:00,WED:13:00-17:00,THU:13:00-17:00</string>
+                  <key>ScheduleZeroDateDisableSOFA</key>
+                  <true/>
                   <key>ScheduleZeroDateManual</key>
                   <string>2026-09-21:00:00</string>
                   <key>ScheduledInstallDate</key>
@@ -183,6 +195,8 @@
                   <key>WorkflowDisableUpdateCheck</key>
                   <true/>
                   <key>WorkflowInstallNow</key>
+                  <true/>
+                  <key>WorkflowOnlyDDMEnforcement</key>
                   <true/>
                   <key>WorkflowOnlyDownload</key>
                   <true/>

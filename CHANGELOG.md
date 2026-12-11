@@ -1,8 +1,8 @@
 # CHANGELOG
 
-## [6.0.0-rc2]
+## [6.0.0-rc3]
 
-2026-12-04
+2026-12-11
 
 ## Highlights (6.0.x)
 
@@ -25,16 +25,37 @@
 - Previously saved `super` 5.x.x __local__ authentication credentials are compatible with `super` 6.0.x.
 - __Previously saved `super` 5.x.x Jamf Pro API authentication credentials are not compatible with `super` 6.0.x and will be deleted from the system the first time `super` 6.0.x runs.__
 - __A major version number change (like 5.x.x to 6.x.x) indicates that previous command line options and managed preferences are not compatible with the newer version of `super`.__
-- Refer to [this spreadsheet (tab-separated values) for migrating `super` command line options](https://github.com/Macjutsu/super/blob/6.0.0-rc2/Super-Friends/super-migration-options-6.0.x.tsv).
-- Refer to [this spreadsheet (tab-separated values) for migrating `super` managed preferences](https://github.com/Macjutsu/super/blob/6.0.0-rc2/Super-Friends/super-migration-managed-preferences-6.0.x.tsv).
-- Updated [example MDM configuration profiles](https://github.com/Macjutsu/super/tree/6.0.0-rc2/Example-MDM).
-- Updated additional [Super-Friends assets](https://github.com/Macjutsu/super/tree/6.0.0-rc2/Super-Friends).
+- Refer to [this spreadsheet (tab-separated values) for migrating `super` command line options](https://github.com/Macjutsu/super/blob/6.0.0-rc3/Super-Friends/super-migration-options-6.0.x.tsv).
+- Refer to [this spreadsheet (tab-separated values) for migrating `super` managed preferences](https://github.com/Macjutsu/super/blob/6.0.0-rc3/Super-Friends/super-migration-managed-preferences-6.0.x.tsv).
+- Updated [example MDM configuration profiles](https://github.com/Macjutsu/super/tree/6.0.0-rc3/Example-MDM).
+- Updated additional [Super-Friends assets](https://github.com/Macjutsu/super/tree/6.0.0-rc3/Super-Friends).
 
 ### Known Issues (6.0.x)
 
 - __The `super` installer package is not yet notarized by Apple. This should not present a problem for most managed deployment workflows, but downloaded `super` packages may fail when installed manually due to file system quarantine. Removing the file quarantine attribute will resolve this issue.__
 - The [MacAdmins SOFA](https://sofa.macadmins.io) Apple Beta feed technically exists, but it is not currently being updated by the SOFA project. Thus, systems enrolled in a macOS beta program cannot take advantage of this resource.
 - There are currently no publicly available [Background Security Improvement (BSI, formerly named Rapid Security Response) updates](https://support.apple.com/en-us/102657) for any version of macOS. As such, production BSI update workflows have not been validated.
+
+### Specific Changes (6.0.0-rc3)
+
+- __Note that this subsection covers only specific changes from 6.0.0-rc2 to 6.0.0-rc3. Please refer to [other sections of the CHANGELOG](https://github.com/Macjutsu/super/blob/6.0.0-rc3/CHANGELOG.md) for full details of all the changes.__
+- Improved `--schedule-workflow-active=WEEKDAY,WEEKDAY:hh:mm-hh:mm,etc...` option allows you to define weekdays without a time frame to indicate that the entire day is active. (Thanks to @NginxL for help with this one.)
+- Improved deferral button and menu selections so that times beyond the current day also show the number of hours away. For example, "Defer Until Tomorrow (16 Hours)". (Thanks to @ofirgalcon for recommending this feature. [PR#449](https://github.com/Macjutsu/super/pull/449))
+- Improved super.log and `SuperStatus` reporting for macOS download and installation errors. (Thanks to @ofirgalcon for identifying this issue. [PR#451](https://github.com/Macjutsu/super/pull/451))
+- Resolved an issue where `SuperStatus` was not reporting when interactive user dialogs were opened. (Thanks to @ofirgalcon for identifying this issue. [PR#451](https://github.com/Macjutsu/super/pull/451))
+- Resolved an issue where macOS update/upgrade download validation could fail due to an inaccurate comparison with the macOS update/upgrade target. (Thanks to @ofirgalcon for identifying this issue. [PR#446](https://github.com/Macjutsu/super/pull/446))
+- Resolved an issue where, if a previous software update list cache contained no updates, the cache was not always regularly updated afterward. (Thanks to @ofirgalcon for identifying this issue. [PR#445](https://github.com/Macjutsu/super/pull/445))
+- The following issues were identified and __resolved__ courtesy of @ofirgalcon:
+	- Day-based deadlines were setting the deadline time to 00:00 of the deadline day instead of retaining the clock time. [PR#448](https://github.com/Macjutsu/super/pull/448)
+	- Workflow active time frames that had passed for the current weekday were not properly queuing for the following week. [PR#447](https://github.com/Macjutsu/super/pull/447)
+	- Previous workflow zero date status was not being fully reset after workflow completion. [PR#444](https://github.com/Macjutsu/super/pull/444)
+	- Deadline deferral counts were incrementing even if the target macOS update/upgrade had not yet downloaded. [PR#443](https://github.com/Macjutsu/super/pull/443)
+	- The schedule workflow active logic was not selecting the soonest available time frame when the `--scheduled-install-days` option was set to zero. [PR#442](https://github.com/Macjutsu/super/pull/442)
+	- macOS installer application errors were not accurately detected. [PR#441](https://github.com/Macjutsu/super/pull/441)
+	- Past-due deadlines did not properly override the schedule workflow active option. [PR#439](https://github.com/Macjutsu/super/pull/439)
+	- Test mode was unintentionally restarting the computer. [PR#438](https://github.com/Macjutsu/super/pull/438)
+- Minor improvements to the software update information as reported by the `--config-status` option.
+- As always, countless logging refinements and typo corrections. (Mostly courtesy of Claude.)
 
 ### Specific Changes (6.0.0-rc2)
 
@@ -52,7 +73,7 @@
 	- If there is a pending enforced macOS update declaration, then the `super` update workflow treats the enforcement deadline as a scheduled installation.
 	- The user is notified (via an updated Scheduled Install Reminder dialog) as soon as `super` discovers a pending enforced macOS update declaration. The user will also be notified by `super` on a regular basis using a schedule that is similar to the [default behavior of macOS](https://support.apple.com/guide/deployment/install-and-enforce-software-updates-depd30715cbb/web).
 	- You can override this default notification schedule via the existing `--scheduled-install-reminder` option to fully control how often the Scheduled Install Reminder dialog should appear.
-	- Further, you can also use the existing `--schedule-workflow-active` option to specify the daily timeframes for when the Scheduled Install Reminder dialog should appear.
+	- Further, you can also use the existing `--schedule-workflow-active` option to specify the daily time frames for when the Scheduled Install Reminder dialog should appear.
 	- If there is NOT a pending enforced macOS update declaration, then the `super` workflow behaves as normal, unless you also set the...
 	- New `--workflow-only-ddm-enforcement` option forces the `super` workflow to wait for an enforced macOS update declaration. With this option enabled, the `super` workflow still runs on a regular basis to check for updates, but it will not target macOS updates or otherwise interact with the user until a pending enforced macOS update declaration is present.
 	- New `--test-ddm-enforcement=YYYY-MM-DD:hh:mm` option allows you to simulate a pending enforced macOS update declaration workflow.
@@ -394,7 +415,7 @@
 - New `--install-safari-update-without-restarting` option targets Safari updates for installation without restarting the system. This is a counter-option to the existing `--install-non-system-updates-without-restarting` option that targets all non-system updates for installation without restarting the system. This option is also unique in that if Safari is not active, then the workflow installs the Safari update automatically with no user interaction.
 - New `--display-accessory-safari-update-file` option to specify a custom display accessory when the workflow target is a Safari update and Safari is actively in use.
 - New `--install-prioritize-non-restart-updates` option works with either the `--install-safari-update-without-restarting` or the `--install-non-system-updates-without-restarting` option to prioritize non-system updates before any other potential workflows. In other words, even if a macOS update or upgrade is possible, this option forces the super workflow to target non-system updates for installation first. After the appropriate non-system items are installed, then the next time (based on the relaunch deferral timer) the super workflow runs, it reverts to the default targeting behavior (likely a pending macOS update/upgrade).
-- New `/Library/Management/super/logs/super-audit.log` is a significantly condensed version of the default `super.log` that only contains the most important status changes. Entries in the `super-audit.log` are limited to items considered necessary for most change management policies. This includes: installation events, changes to workflow targets, changes to zero date, changes to deadlines, successful workflow completions, or any other event that would dramatically alter the super workflow behavior.
+- New `/Library/Management/super/logs/super-audit.log` is a significantly condensed version of the default super.log that only contains the most important status changes. Entries in the `super-audit.log` are limited to items considered necessary for most change management policies. This includes: installation events, changes to workflow targets, changes to zero date, changes to deadlines, successful workflow completions, or any other event that would dramatically alter the super workflow behavior.
 - New [IBM Notifier 3.2.2](https://github.com/IBM/mac-ibm-notifications/releases) is automatically installed. (Thanks to @SMartorelli for his dedication to the project!)
 - All `curl` usage now includes a `super` user-agent header that is defined via the `SUPER_USER_AGENT` parameter. (Thanks to the Jamf Marketplace team for this suggestion!)
 - Various `curl` cleanup to improve syntax uniformity and readability.
@@ -1041,8 +1062,8 @@
 - New support for macOS Ventura 13.
 - New `--push-major-upgrade` option (macOS 11.5 or newer and managed by Jamf Pro) attempts to perform a major macOS upgrade via MDM command.
 - New "Software Update Failed" notification when things go wrong after the user has already been notified to expect a restart... keep reading for further explanation...
-- New `SuperStauts` key in the `/Library/Management/super/com.macjutsu.super.plist` maintains the current status of `super`. This allows for easy querying of the general `super` status without viewing the entire `super.log`. Here is a [Jamf Pro Extension Attribute script](https://github.com/Macjutsu/super/blob/3.0b1/Super-Friends/super-Status-Jamf-Pro-EA.sh) to collect this when inventory is updated.
-- New `SuperPending` key in the `/Library/Management/super/com.macjutsu.super.plist` maintains the pending restart date of `super`. This allows for easy querying of the general `super` pending restart date without viewing the entire `super.log`. Here is a [Jamf Pro Extension Attribute script](https://github.com/Macjutsu/super/blob/3.0b1/Super-Friends/super-Pending-Date-Jamf-Pro-EA.sh) to collect this when inventory is updated.
+- New `SuperStauts` key in the `/Library/Management/super/com.macjutsu.super.plist` maintains the current status of `super`. This allows for easy querying of the general `super` status without viewing the entire super.log. Here is a [Jamf Pro Extension Attribute script](https://github.com/Macjutsu/super/blob/3.0b1/Super-Friends/super-Status-Jamf-Pro-EA.sh) to collect this when inventory is updated.
+- New `SuperPending` key in the `/Library/Management/super/com.macjutsu.super.plist` maintains the pending restart date of `super`. This allows for easy querying of the general `super` pending restart date without viewing the entire super.log. Here is a [Jamf Pro Extension Attribute script](https://github.com/Macjutsu/super/blob/3.0b1/Super-Friends/super-Pending-Date-Jamf-Pro-EA.sh) to collect this when inventory is updated.
 - New `super` [removal script](https://github.com/Macjutsu/super/blob/3.0b1/Super-Friends/Remove-super.sh) stops any active `super` instance, super helpers, and removes all `super` items (excluding helpers).
 - New local log `/Library/Management/super/check.log` maintains the last `softwareupdate` check results.
 - New local log `/Library/Management/super/asu.log` keeps a history of `softwareupdate` download and installation attempts.
