@@ -1,7 +1,5 @@
-super 6.0.0-rc1	super 5.1.x	super 5.0.x	super 4.0.x	super 3.0
-<key>SOFAMacOSCustomURL</key> <string>URL</string>	<key>ScheduleZeroDateSOFACustomURL</key> <string>URL</string>	<key>ScheduleZeroDateSOFACustomURL</key> <string>URL</string>	N/A	N/A
-<key>SOFAAppleBetaCustomURL</key> <string>URL</string>	N/A	N/A	N/A	N/A
-<key>SOFASafariCustomURL</key> <string>URL</string>	N/A	N/A	N/A	N/A
+super 6.0.x	super 5.1.x	super 5.0.x	super 4.0.x	super 3.0
+<key>SOFACustomHost</key> <string>URL</string>	<key>ScheduleZeroDateSOFACustomURL</key> <string>URL</string>	<key>ScheduleZeroDateSOFACustomURL</key> <string>URL</string>	N/A	N/A
 <key>InstallMacOSMinorVersionTarget</key> <string>macOSVersionNumber</string>	<key>InstallMacOSMinorVersionTarget</key> <string>macOSVersionNumber</string>	N/A	N/A	N/A
 <key>InstallMacOSMajorUpgrades</key> <true/> | <false/>	<key>InstallMacOSMajorUpgrades</key> <true/> | <false/>	<key>InstallMacOSMajorUpgrades</key> <true/> | <false/>	<key>InstallMacOSMajorUpgrades</key> <true/> | <false/>	<key>AllowUpgrade</key> <true/> | <false/>
 <key>InstallMacOSMajorVersionTarget</key> <string>macOSVersionNumber</string>	<key>InstallMacOSMajorVersionTarget</key> <string>macOSVersionNumber</string>	<key>InstallMacOSMajorVersionTarget</key> <string>IntegerNumber</string>	<key>InstallMacOSMajorVersionTarget</key> <string>IntegerNumber</string>	<key>TargetUpgrade</key> <string>IntegerNumber</string>
@@ -52,7 +50,7 @@ super 6.0.0-rc1	super 5.1.x	super 5.0.x	super 4.0.x	super 3.0
 <key>DialogTimeoutInsufficientStorage</key> <string>seconds</string>	<key>DialogTimeoutInsufficientStorage</key> <string>seconds</string>	<key>DialogTimeoutInsufficientStorage</key> <string>seconds</string>	<key>DialogTimeoutInsufficientStorage</key> <string>seconds</string>	<key>FreeSpaceTimeout</key> <string>seconds</string>
 <key>DialogTimeoutPowerRequired</key> <string>seconds</string>	<key>DialogTimeoutPowerRequired</key> <string>seconds</string>	<key>DialogTimeoutPowerRequired</key> <string>seconds</string>	<key>DialogTimeoutPowerRequired</key> <string>seconds</string>	<key>BatteryTimeout</key> <string>seconds</string>
 <key>DisplayUserOnboarding</key> <true/> | <false/>	N/A	N/A	N/A	N/A
-<key>DisplayUserOnboardingExclusions</key> <string>username,username</string>	N/A	N/A	N/A	N/A
+<key>DisplayUserOnboardingExclusions</key> <string>username,username,etc...</string>	N/A	N/A	N/A	N/A
 <key>DisplayDialogBanner</key> <string>/local/path | URL | colour= | gradient=</string>	N/A	N/A	N/A	N/A
 <key>DisplayDialogBannerDark</key> <string>/local/path | URL | colour= | gradient=</string>	N/A	N/A	N/A	N/A
 <key>DisplayBackground</key> <string>/local/path | URL | colour= | gradient=</string>	N/A	N/A	N/A	N/A

@@ -1,12 +1,10 @@
-super 6.x Supports Alternate Config	super 6.0.0-rc1	super 5.1.x	super 5.0.x	super 4.0.x	super 3.0
+Supports Alternate Config	super 6.0.x	super 5.1.x	super 5.0.x	super 4.0.x	super 3.0
 N/A	--usage	--usage	--usage	--usage	--usage
 N/A	--help	--help	--help	--help	--help
 N/A	--version	--version	N/A	N/A	N/A
 N/A	--config-status	--config-status	N/A	N/A	N/A
 N/A	--sofa-status	N/A	N/A	N/A	N/A
-YES	--sofa-macos-custom-url=URL	--schedule-zero-date-sofa-custom-url=URL	--schedule-zero-date-sofa-custom-url=URL	N/A	N/A
-YES	--sofa-apple-beta-custom-url=URL	N/A	N/A	N/A	N/A
-YES	--sofa-safari-custom-url=URL	N/A	N/A	N/A	N/A
+YES	--sofa-custom-host=URL	--schedule-zero-date-sofa-custom-url=URL	--schedule-zero-date-sofa-custom-url=URL	N/A	N/A
 YES	--install-macos-minor-version-target=macOSVersionNumber	--install-macos-minor-version-target=macOSVersionNumber	N/A	N/A	N/A
 YES	--install-macos-major-upgrades	--install-macos-major-upgrades	--install-macos-major-upgrades	--install-macos-major-upgrades	--allow-upgrade
 YES	--install-macos-major-upgrades-off	--install-macos-major-upgrades-off	--install-macos-major-upgrades-off	--install-macos-major-upgrades-off	--allow-upgrade-off

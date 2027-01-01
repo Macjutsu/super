@@ -55,6 +55,7 @@
 	"DISPLAY_DIALOG_BANNER_HEIGHT_PIXELS": "150",
 	"DISPLAY_DIALOG_MESSAGE_DEADLINE_ADD_HEIGHT_PIXELS": "0",
 	"DISPLAY_DIALOG_ICON_SIZE_PIXELS": "170",
+	"DISPLAY_DIALOG_MESSAGE_FONT_SIZE": "20",
 	"DISPLAY_DIALOG_MESSAGE_DEADLINE_SCHEDULED": "The scheduled installation date of :${current_user_appearance_accent_color_hex}[${display_string_deadline_scheduled_date}] has passed.",
 	"DISPLAY_DIALOG_MESSAGE_DEADLINE_DATE": "The deferral deadline of :${current_user_appearance_accent_color_hex}[${display_string_deadline_date}] has passed.",
 	"DISPLAY_DIALOG_MESSAGE_DEADLINE_COUNT": "You have reached the maximum allowed number of :${current_user_appearance_accent_color_hex}[${display_string_deadline_count_maximum} deferrals].",
@@ -64,6 +65,7 @@
 	"DISPLAY_NOTIFICATION_WINDOW_SIZE_HEIGHT_PIXELS": "275",
 	"DISPLAY_NOTIFICATION_MESSAGE_DEADLINE_ADD_HEIGHT_PIXELS": "40",
 	"DISPLAY_NOTIFICATION_ICON_SIZE_PIXELS": "128",
+	"DISPLAY_NOTIFICATION_MESSAGE_FONT_SIZE": "20",
 	"DISPLAY_NOTIFICATION_MESSAGE_DEADLINE_SCHEDULED": "The scheduled installation date of ${DISPLAY_STRING_BR}:${current_user_appearance_accent_color_hex}[${display_string_deadline_scheduled_date}] has passed.",
 	"DISPLAY_NOTIFICATION_MESSAGE_DEADLINE_DATE": "The deferral deadline of ${DISPLAY_STRING_BR}:${current_user_appearance_accent_color_hex}[${display_string_deadline_date}] has passed.",
 	"DISPLAY_NOTIFICATION_MESSAGE_DEADLINE_COUNT": "You have reached the maximum allowed ${DISPLAY_STRING_BR}number of :${current_user_appearance_accent_color_hex}[${display_string_deadline_count_maximum} deferrals]."

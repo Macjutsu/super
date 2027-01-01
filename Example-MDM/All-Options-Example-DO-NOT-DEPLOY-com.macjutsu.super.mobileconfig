@@ -152,12 +152,8 @@
                   <true/>
                   <key>InstallSafariUpdatesWithoutRestarting</key>
                   <true/>
-                  <key>SOFAAppleBetaCustomURL</key>
-                  <string>https://sofa.example.domain.com/v1/apple-beta-os-feed.json</string>
-                  <key>SOFAMacOSCustomURL</key>
-                  <string>https://sofa.example.domain.com/v2/macos_data_feed.json</string>
-                  <key>SOFASafariCustomURL</key>
-                  <string>https://sofa.example.domain.com/v2/safari_data_feed.json</string>
+                  <key>SOFACustomHost</key>
+                  <string>https://sofa.example.domain.com/</string>
                   <key>ScheduleAutomaticDownloadMaxDays</key>
                   <string>5</string>
                   <key>ScheduleDeferredStartDays</key>

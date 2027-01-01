@@ -2,4 +2,4 @@
 
 ${display_string_deadline}
 
-Enter the login password for user \"${current_user_real_name}\" to ${display_string_auth_action} :${current_user_appearance_accent_color_hex}[${display_string_target}].
+To ${display_string_auth_action} :${current_user_appearance_accent_color_hex}[${display_string_target}] enter the login password for "${current_user_real_name}".

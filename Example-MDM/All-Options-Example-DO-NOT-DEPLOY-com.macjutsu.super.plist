@@ -2,12 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>SOFAMacOSCustomURL</key>
-	<string>https://sofa.example.domain.com/v2/macos_data_feed.json</string>
-	<key>SOFAAppleBetaCustomURL</key>
-	<string>https://sofa.example.domain.com/v1/apple-beta-os-feed.json</string>
-	<key>SOFASafariCustomURL</key>
-	<string>https://sofa.example.domain.com/v2/safari_data_feed.json</string>
+	<key>SOFACustomHost</key>
+	<string>https://sofa.example.domain.com/</string>
 	<key>InstallMacOSMinorVersionTarget</key>
 	<string>26.6.2</string>
 	<key>InstallMacOSMajorUpgrades</key>

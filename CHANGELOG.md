@@ -1,17 +1,14 @@
-# CHANGELOG
-
-## [6.0.0-rc3]
-
-2026-12-11
+# S.U.P.E.R.M.A.N. [6.0.0]
+2026-12-31
 
 ## Highlights (6.0.x)
 
 - Full support for macOS 27 Golden Gate.
-- Full support for declarative software update settings along with continued support for legacy configuration profiles on supported systems.
+- Full support for declarative software update settings along with continued support for legacy configuration profiles on supported systems (prior to macOS 27).
 - Full support for enforced macOS update declarations, including integration with other `super` workflow features.
-- Completely redesigned dialogs and notifications now rendered via [swiftDialog v3.x](https://github.com/swiftDialog/swiftDialog). (Thanks to @bartreardon for his dedication to the project!)
-- Comprehensive display customization with native support for multiple languages (non-English localizations coming soon).
-- Now fully integrated with [MacAdmins SOFA](https://sofa.macadmins.io) for update detection, including support for release dates and information URLs.
+- Completely redesigned dialogs and notifications now rendered via [swiftDialog 3.x](https://github.com/swiftDialog/swiftDialog). (Thanks to @bartreardon for his dedication to the project!)
+- Comprehensive display customization with built-in support for multiple languages.
+- Deep integration with [MacAdmins SOFA](https://sofa.macadmins.io) for update detection, including support for release dates and information URLs.
 - Significantly updated status reporting and troubleshooting options.
 - Complete reorganization of the `super` file structure to better align with standard macOS conventions.
 - New external default parameter configuration allows for customization of "fiddly-detail" settings.
@@ -25,26 +22,54 @@
 - Previously saved `super` 5.x.x __local__ authentication credentials are compatible with `super` 6.0.x.
 - __Previously saved `super` 5.x.x Jamf Pro API authentication credentials are not compatible with `super` 6.0.x and will be deleted from the system the first time `super` 6.0.x runs.__
 - __A major version number change (like 5.x.x to 6.x.x) indicates that previous command line options and managed preferences are not compatible with the newer version of `super`.__
-- Refer to [this spreadsheet (tab-separated values) for migrating `super` command line options](https://github.com/Macjutsu/super/blob/6.0.0-rc3/Super-Friends/super-migration-options-6.0.x.tsv).
-- Refer to [this spreadsheet (tab-separated values) for migrating `super` managed preferences](https://github.com/Macjutsu/super/blob/6.0.0-rc3/Super-Friends/super-migration-managed-preferences-6.0.x.tsv).
-- Updated [example MDM configuration profiles](https://github.com/Macjutsu/super/tree/6.0.0-rc3/Example-MDM).
-- Updated additional [Super-Friends assets](https://github.com/Macjutsu/super/tree/6.0.0-rc3/Super-Friends).
+- Refer to [this spreadsheet (tab-separated values) for migrating `super` command line options](https://github.com/Macjutsu/super/blob/6.0.0/Super-Friends/super-migration-options-6.0.x.tsv).
+- Refer to [this spreadsheet (tab-separated values) for migrating `super` managed preferences](https://github.com/Macjutsu/super/blob/6.0.0/Super-Friends/super-migration-managed-preferences-6.0.x.tsv).
+- Updated [example MDM configuration profiles](https://github.com/Macjutsu/super/tree/6.0.0/Example-MDM).
+- Updated additional [Super-Friends assets](https://github.com/Macjutsu/super/tree/6.0.0/Super-Friends).
 
 ### Known Issues (6.0.x)
 
-- __The `super` installer package is not yet notarized by Apple. This should not present a problem for most managed deployment workflows, but downloaded `super` packages may fail when installed manually due to file system quarantine. Removing the file quarantine attribute will resolve this issue.__
-- The [MacAdmins SOFA](https://sofa.macadmins.io) Apple Beta feed technically exists, but it is not currently being updated by the SOFA project. Thus, systems enrolled in a macOS beta program cannot take advantage of this resource.
 - There are currently no publicly available [Background Security Improvement (BSI, formerly named Rapid Security Response) updates](https://support.apple.com/en-us/102657) for any version of macOS. As such, production BSI update workflows have not been validated.
+- The current `super` macOS installer package is code signed but has not been notarized by Apple. __A resolution for this issue is in the works.__ The lack of notarization does not present a problem for deploying any installer package via most management services. However, to install a non-notarized installer package locally you will need to remove the quarantine attribute from the downloaded installer package via the following command:
+   ```
+   xattr -r -d com.apple.quarantine ~/Downloads/super-6*.pkg
+   ```
+
+### Specific Changes (6.0.0)
+2026-12-31
+
+> [!NOTE]
+> This subsection covers only specific changes from __6.0.0-rc3 to 6.0.0__. Please refer to other sections of [the full CHANGELOG](https://github.com/Macjutsu/super/blob/6.0.0/CHANGELOG.md) for details of all the changes.
+
+- Full support for multiple languages:
+	- New language selection logic now supports user language preference order with selection failover and support for both language-only (en) and locale-specific (en_US) languages.
+	- New built-in support (in the `display_defaults` folder) for the following languages: English US (en_US), English UK (en_GB), Danish (da), German (de), Spanish Latin America (es_419), Spanish Spain (es_ES), Finnish (fi), French Canada (fr_CA), French France (fr_FR), Italian (it), Norwegian Bokmål (nb), Dutch (nl), Polish (pl), Portuguese Brazil (pt_BR), Portuguese Portugal (pt_PT), Swedish (sv), and Chinese Simplified (zh_Hans).
+	- __All translations other than English US (en_US) are courtesy of Claude Opus. If you are a native speaker of one of these supported languages, please [file an Issue](https://github.com/Macjutsu/super/issues) or, better yet, [submit a pull request](https://github.com/Macjutsu/super/pulls) with your suggested corrections.__
+- Significant improvements to SOFA feed features:
+	- New unified `--sofa-custom-host=URL` option replaces the previously separate `--sofa-macos-custom-url=URL`, `--sofa-apple-beta-custom-url=URL`, and `--sofa-safari-custom-url=URL` options.
+	- New support for resolving the latest macOS beta release date. (At the time of this writing, there is no SOFA feed that tracks previous macOS betas or any Safari beta releases.)
+	- Updated SOFA caching mechanism now leverages feed update timestamps from the SOFA Index feed, thus significantly reducing update validation requests to SOFA services.
+	- Improved `--sofa-status` output and more accurate SOFA status reporting in log output.
+- New `DISPLAY_DIALOG_MESSAGE_FONT_SIZE` and `DISPLAY_NOTIFICATION_MESSAGE_FONT_SIZE` parameters added to the `DISPLAY_CONFIG.json` schema. These parameters allow you to specify a different font point size (the default font size is 20 points) for the display message area. Note that these parameters do not alter the font point size for any button or info box text.
+- New `DIALOG_SCHEDULE_REMINDER_MINIMUM_DEFERRAL_MINUTES` and `DIALOG_SCHEDULE_REMINDER_MINIMUM_IGNORED_MINUTES` parameters added to the `DISPLAY_CONFIG.json` schema. These parameters help prevent unnecessarily repetitive scheduled install reminder dialogs. If `super` starts up in order to open a new scheduled install reminder dialog, but the user dismissed a reminder dialog within the last `DIALOG_SCHEDULE_REMINDER_MINIMUM_DEFERRAL_MINUTES` minutes (default is 10 minutes), then the workflow will automatically defer until the next scheduled install reminder dialog. However, if the scheduled installation deadline is less than `DIALOG_SCHEDULE_REMINDER_MINIMUM_IGNORED_MINUTES` minutes away (default is 59 minutes), then frequent repeated reminder dialogs are allowed.
+- Improved scheduled installation reminder dialog frequency now more accurately schedules future reminders.
+- Runtime and installer assets signed with updated certificates (valid until 2028-1-29) issued via Apple's latest Developer ID Certification Authority G2 (valid until 2031-10-16). (Thanks to @meatpopsicle-proxy for pointing out the previously used old certificate chain.)
+- Resolved an issue that could cause non-release-date-based zero dates to inadvertently reset.
+- Resolved an issue causing extraneous text in the scheduled installation reminder dialog info box.
+- Resolved an issue causing inaccurate reporting of non-targeted macOS releases when the system is enrolled in a macOS beta program. (Thanks to @stefanhirt for spotting this one.)
+- Resolved an issue that reported some management services as unavailable (specifically those that report an HTTP 404 status). (Thanks to @techtherapy for spotting this one.)
+- Resolved a verbose mode issue that could result in the user's password being written to the super.log. (Thanks to @techtherapy for spotting this one.)
+- As always, countless logging refinements and typo corrections.
 
 ### Specific Changes (6.0.0-rc3)
+2026-12-11
 
-- __Note that this subsection covers only specific changes from 6.0.0-rc2 to 6.0.0-rc3. Please refer to [other sections of the CHANGELOG](https://github.com/Macjutsu/super/blob/6.0.0-rc3/CHANGELOG.md) for full details of all the changes.__
 - Improved `--schedule-workflow-active=WEEKDAY,WEEKDAY:hh:mm-hh:mm,etc...` option allows you to define weekdays without a time frame to indicate that the entire day is active. (Thanks to @NginxL for help with this one.)
 - Improved deferral button and menu selections so that times beyond the current day also show the number of hours away. For example, "Defer Until Tomorrow (16 Hours)". (Thanks to @ofirgalcon for recommending this feature. [PR#449](https://github.com/Macjutsu/super/pull/449))
 - Improved super.log and `SuperStatus` reporting for macOS download and installation errors. (Thanks to @ofirgalcon for identifying this issue. [PR#451](https://github.com/Macjutsu/super/pull/451))
 - Resolved an issue where `SuperStatus` was not reporting when interactive user dialogs were opened. (Thanks to @ofirgalcon for identifying this issue. [PR#451](https://github.com/Macjutsu/super/pull/451))
 - Resolved an issue where macOS update/upgrade download validation could fail due to an inaccurate comparison with the macOS update/upgrade target. (Thanks to @ofirgalcon for identifying this issue. [PR#446](https://github.com/Macjutsu/super/pull/446))
-- Resolved an issue where, if a previous software update list cache contained no updates, the cache was not always regularly updated afterward. (Thanks to @ofirgalcon for identifying this issue. [PR#445](https://github.com/Macjutsu/super/pull/445))
+- Resolved an issue where, if a previous software update list cache contained no updates, the cache was not regularly updated afterward. (Thanks to @ofirgalcon for identifying this issue. [PR#445](https://github.com/Macjutsu/super/pull/445))
 - The following issues were identified and __resolved__ courtesy of @ofirgalcon:
 	- Day-based deadlines were setting the deadline time to 00:00 of the deadline day instead of retaining the clock time. [PR#448](https://github.com/Macjutsu/super/pull/448)
 	- Workflow active time frames that had passed for the current weekday were not properly queuing for the following week. [PR#447](https://github.com/Macjutsu/super/pull/447)
@@ -58,8 +83,8 @@
 - As always, countless logging refinements and typo corrections. (Mostly courtesy of Claude.)
 
 ### Specific Changes (6.0.0-rc2)
+2026-12-04
 
-- __Note that this subsection covers only specific changes from 6.0.0-rc1 to 6.0.0-rc2. Please refer to [other sections of the CHANGELOG](https://github.com/Macjutsu/super/blob/6.0.0-rc2/CHANGELOG.md) for full details of all the changes.__
 - New `--schedule-zero-date-disable-sofa` option prevents the workflow from setting the zero dates based on MacAdmins SOFA-derived release dates. Instead, the zero date is based on the workflow start date (this was the default behavior in previous versions of `super`).
 - Restored missing deadline notifications for Non-System and Safari workflow targets. (Thanks to @anthmgb for spotting this.)
 - Resolved an issue that ignored the user's selection from the deferral timer menu. (Thanks to @assirocknroll for the assist.)
@@ -67,8 +92,8 @@
 - As always, countless logging refinements and typo corrections. (Mostly courtesy of Claude.)
 
 ### Specific Changes (6.0.0-rc1)
+2026-11-23
 
-- __Note that this subsection covers only specific changes from 6.0.0-beta4 to 6.0.0-rc1. Please refer to [other sections of the CHANGELOG](https://github.com/Macjutsu/super/blob/6.0.0-rc1/CHANGELOG.md) for full details of all the changes.__
 - New support for enforced macOS update declarations:
 	- If there is a pending enforced macOS update declaration, then the `super` update workflow treats the enforcement deadline as a scheduled installation.
 	- The user is notified (via an updated Scheduled Install Reminder dialog) as soon as `super` discovers a pending enforced macOS update declaration. The user will also be notified by `super` on a regular basis using a schedule that is similar to the [default behavior of macOS](https://support.apple.com/guide/deployment/install-and-enforce-software-updates-depd30715cbb/web).
@@ -98,17 +123,17 @@
 - As always, countless logging refinements and typo corrections. (Mostly courtesy of Claude, but also thanks to @bdresher for pointing a few out.)
 
 ### Specific Changes (6.0.0-beta4)
+2026-10-23
 
-- __Note that this subsection covers only specific changes from 6.0.0-beta3 to 6.0.0-beta4. Please refer to [other sections of the CHANGELOG](https://github.com/Macjutsu/super/blob/6.0.0-beta4/CHANGELOG.md) for full details of all the changes.__
-- New [swiftDialog v3.1.1-5000](https://github.com/swiftDialog/swiftDialog/releases) is automatically installed. This resolves several `super` dialog issues. (Thanks to @bartreardon for his dedication to the project!)
+- New [swiftDialog 3.1.1-5000](https://github.com/swiftDialog/swiftDialog/releases) is automatically installed. This resolves several `super` dialog issues. (Thanks to @bartreardon for his dedication to the project!)
 - Added support for automatic workflow restart when `super` is started from Jamf School (zuludesk).
 - Updated all [Jamf Pro Extension Attribute scripts to support `super` 6.x.x.](https://github.com/Macjutsu/super/tree/6.0.0-beta4/Super-Friends).
 - If any soft or hard deadlines have passed, dialog info boxes now properly show that the number of deferrals remaining is "None".
 - As always, countless logging refinements and correcting typos. (Thanks to @sculliga for pointing a few out.)
 
 ### Specific Changes (6.0.0-beta3)
+2026-10-16
 
-- __Note that this subsection covers only specific changes from 6.0.0-beta2 to 6.0.0-beta3. Please refer to [other sections of the CHANGELOG](https://github.com/Macjutsu/super/blob/6.0.0-beta3/CHANGELOG.md) for full details of all the changes.__
 - Significant improvements to the method that tracks "over-the-air" macOS download, preparation, and installation progress. The `super` workflow now tracks progress via both the `softwareupdate` command output and a filtered log stream of the `com.apple.SoftwareUpdateMacController` sub-process.
 - New `--auth-service-picture=/local/path | URL` option allows you to specify a custom account picture for a new local `super` service account (because it will appear on the FileVault authentication screen despite being unable to log in and otherwise hidden throughout the rest of the UI).
 - Resolved an issue that prevented a new local `super` service account from being created.
@@ -120,11 +145,11 @@
 - As always, countless logging refinements and correcting typos.
 
 ### Specific Changes (6.0.0-beta2)
+2026-10-08
 
-- __Note that this subsection covers only specific changes from 6.0.0-beta1 to 6.0.0-beta2. Please refer to [other sections of the CHANGELOG](https://github.com/Macjutsu/super/blob/6.0.0-beta2/CHANGELOG.md) for full details of all the changes.__
 - Reinstated all previous `--scheduled-install-*` options. (Thanks to @bartreardon for adding new features in swiftDialog that allow for this!)
 - New support for beta releases of swiftDialog; the minimum version verification is now based on the swiftDialog build number.
-- New [swiftDialog v3.1.1b3-4997](https://github.com/swiftDialog/swiftDialog/releases) is automatically installed. (Thanks to @bartreardon for his dedication to the project!)
+- New [swiftDialog 3.1.1b3-4997](https://github.com/swiftDialog/swiftDialog/releases) is automatically installed. (Thanks to @bartreardon for his dedication to the project!)
 - New `--schedule-automatic-download-max-days=number` option allows you to specify the maximum number of days after workflow zero day that `super` is allowed to wait for the built-in automatic software update to download a targeted macOS update.
 - Improved logic for when to automatically force a macOS update download if its delay might interfere with workflow options (like pending deadlines and schedule installations).
 - New `--display-movable=ALWAYS,DIALOG,DEADLINE,SCHEDULED,INSTALLNOW,ERROR` option allows you to specify if dialogs and notifications can be moved by the end user.
@@ -137,6 +162,7 @@
 - Refinements to the display info box text and deferral menu strings.
 
 ### Specific Changes (6.0.0-beta1)
+2026-09-14
 
 - In addition to the "Highlights" and "Compatibility Notes" covered above...
 - The `super` 6.0.x runtime assets are now code signed, and thus must be deployed via a signed package installer. Please visit the [`super` releases page](https://github.com/Macjutsu/super/releases) to download the latest installer. Additional `super` installer details:
@@ -193,6 +219,9 @@
 	- All `--auth-jamf-*` options and the `--auth-mdm-failover-to-user` option are removed because `super` 6.x.x and later (and macOS 27 and later) no longer support MDM-based macOS update enforcement.
 - The `super` checksum is no longer generated because the `super` runtime assets are now code signed and deployed via a package installer.
 
+# S.U.P.E.R.M.A.N. [5.1.2]
+2026-09-15
+
 ## Highlights (5.1.x)
 
 - Support for macOS 26 Tahoe.
@@ -216,16 +245,16 @@
 - Please visit [the `super` Wiki](https://github.com/Macjutsu/super/wiki) for for full details!
 
 ### Specific Changes (5.1.2)
+2026-09-15
 
-- __Note that this subsection covers only specific changes from 5.1.1 to 5.1.2. Please refer to [other sections of the CHANGELOG](https://github.com/Macjutsu/super/blob/main/CHANGELOG.md) for full details of all the changes.__
 - The `super` workflow automatically exits if running on macOS 27 or later.
 - Improved helper verification mechanism now allows for installation of newer versions than required by the `super` workflow. (Thanks to @smithjw for this!)
 - Resolved an issue that may cause inaccurate macOS update targeting when the `--install-macos-minor-version-target` or `--install-macos-major-version-target` options were used.
 - `super` [5.1.2 SHA-256: a8ac2a725c7b1402b23e835dc507eb9a37a3d67c20d25abab31b4f6ab221c2d6](https://github.com/Macjutsu/super/blob/5.1.2/super.checksum.txt)
 
 ### Specific Changes (5.1.1)
+2026-07-21
 
-- __Note that this subsection covers only specific changes from 5.1.0 to 5.1.1. Please refer to [other sections of the CHANGELOG](https://github.com/Macjutsu/super/blob/main/CHANGELOG.md) for full details of all the changes.__
 - Improved `dscl` search mechanism improves support for network user accounts (Thanks to @tranziq for catching this one!)
 - Resolved a cache validation issue that could cause logic errors. (Thanks to @mdicecca for catching this one!)
 - Resolved an issue affecting the deletion of `--scheduled-install-date` option. (Thanks to @ir77io for catching this one!)
@@ -233,26 +262,9 @@
 - As always, internal typo fixes and improvements to both regular and verbose log output.
 - `super` [5.1.1 SHA-256: c838f6eb4de1de4e24404c8c96c71c8afdc30cf97195b411306f6ea7ae9c408f](https://github.com/Macjutsu/super/blob/5.1.1/super.checksum.txt)
 
-### Known Issues (5.x)
-
-- __macOS 27 is still in beta. The `super` workflow relies heavily on mechanisms that are built-in to macOS. As such, support for this operating system should be considered beta-quality as well.__
-- __macOS 27 and later no longer supports MDM enforcement of macOS updates or upgrades. This completely disables any `super` workflow that leverages Jamf Pro API credentials.__
-- The `super` workflow does not currently support Declarative Device Management (DDM) software update settings. You should continue to use traditional MDM configuration profiles to enforce software update settings.
-- There are currently no publicly available [Background Security Improvement (BSI, formerly named Rapid Security Response) updates](https://support.apple.com/en-us/102657) for any version of macOS. As such, production BSI update workflows have not been validated against this version of `super`.
-- The [Jamf Pro "new" Managed Software Updates feature](https://learn.jamf.com/r/en-US/jamf-pro-documentation-current/Updating_macOS_Using_Managed_Software_Updates) remains unreliable if the workflow target is not the latest minor update or major upgrade. In the meantime, the legacy Jamf Pro software update API remains stable (although deprecated) and local authentication is always the most reliable.
-
-### Specific Changes (5.1.1)
-
-- __Note that this subsection covers only specific changes from 5.1.0 to 5.1.1. Please refer to [other sections of the CHANGELOG](https://github.com/Macjutsu/super/blob/main/CHANGELOG.md) for full details of all the changes.__
-- Initial support for early macOS 27 betas.
-- Resolved an issue affecting the deletion of `--scheduled-install-date` option. (Thanks to @ir77io for catching this one!)
-- Resolved inaccurate error handling in the `--config-status` option. (Thanks to @ir77io for catching this one!)
-- As always, internal typo fixes and improvements to both regular and verbose log output.
-- `super` [5.1.1 SHA-256: c838f6eb4de1de4e24404c8c96c71c8afdc30cf97195b411306f6ea7ae9c408f](https://github.com/Macjutsu/super/blob/5.1.1/super.checksum.txt)
-
 ### Specific Changes (5.1.0)
+2026-06-24
 
-- __Note that this subsection covers only specific changes from 5.1.0-rc6 to 5.1.0. Please refer to [other sections of the CHANGELOG](https://github.com/Macjutsu/super/blob/main/CHANGELOG.md) for full details of all the changes.__
 - [Main `super` Wiki significantly updated for version 5.1.x!](https://github.com/Macjutsu/super/wiki)
 - [All new example screenshots (also moved into their own folder) for version 5.1.x!](https://github.com/Macjutsu/super/blob/main/Example-Screenshots/5.1.x)
 - All external `super` documentation (like the Wiki and this CHANGELOG file) ran through Apple Writing Tools Proofread function.
@@ -261,6 +273,7 @@
 - `super` [5.1.0 SHA-256: db823707b7e3cff004afbbc5ca3430040b77a30a76d497beb66317f804b99afe](https://github.com/Macjutsu/super/blob/5.1.0/super.checksum.txt)
 
 ### Specific Changes (5.1.0-rc6)
+2026-06-18
 
 - New [mist-cli 2.3](https://github.com/ninxsoft/mist-cli/releases/tag/v2.3) is automatically installed if required to facilitate macOS installer workflows. (Thanks to @ninxsoft for his dedication to the project!)
 - New debugging options allow you to test workflow targeting logic using previously generated *-list.log files. These debug options are enabled by manually specifying paths to previously generated *-list.log files via the following static parameters in the `super` script: `MDMCLIENT_LIST_DEBUG_LOG`, `MACOS_INSTALLERS_LIST_DEBUG_LOG`, and `MSU_LIST_DEBUG_LOG`.
@@ -272,6 +285,7 @@
 - `super` [5.1.0-rc5 SHA-256: 48984751d0d76fc28ea1419c0d3a35f5da201367ffde809f747e1892b69349d5](https://github.com/Macjutsu/super/blob/5.1.0-rc6/super.checksum.txt)
 
 ### Specific Changes (5.1.0-rc5)
+2026-05-15
 
 - New support for Jamf Pro 11.28 when using Jamf Pro API authentication workflows. Jamf Pro 11.28 also requires that the API credential used by `super` has the additional API privilege `View MDM command information in Jamf Pro API`. __Prior versions of `super` do not support Jamf Pro 11.28 when using Jamf Pro API authentication workflows.__
 - New `<key>AuthJamfManagementID</key> <string>$MANAGEMENTID</string>` managed preference allows `super` to determine the computer's Jamf Pro Management ID without making an additional Jamf Pro API call. __If you are using Jamf Pro 11.28 with Jamf Pro API authentication workflows then you must deploy this new managed preference key or allow the API credential used by `super` to have the Jamf Pro API privilege `Read Computers`.__
@@ -291,6 +305,7 @@
 - `super` [5.1.0-rc5 SHA-256: 15e08046d9d40eff081527299b8f7770a910d255bf32425df3cf4ec3e0bce76c](https://github.com/Macjutsu/super/blob/5.1.0-rc5/super.checksum.txt)
 
 ### Specific Changes (5.1.0-rc4)
+2026-02-20
 
 - Improved free storage space detection including failover methods courtesy of @ofirgalcon.
 - Resolved a variety of issues preventing the `--display-hide-progress-bar` option from working.
@@ -302,11 +317,13 @@
 - `super` [5.1.0-rc4 SHA-256: 43a08d0c1ebb735688aca8e26b013b7f52310a16eef79375f30fdf1ca9edf775](https://github.com/Macjutsu/super/blob/5.1.0-rc4/super.checksum.txt)
 
 ### Specific Changes (5.1.0-rc3)
+2026-02-12
 
 - Resolved an issue that was improperly identifying macOS minor update installations as workflow targets.
 - `super` [5.1.0-rc3 SHA-256: 2974649cea78109583005160f3d32489ba02b6cd63a9aea9e0e8dadeee8a075a](https://github.com/Macjutsu/super/blob/5.1.0-rc3/super.checksum.txt)
 
 ### Specific Changes (5.1.0-rc2)
+2026-02-06
 
 - Completely rearchitected software update/upgrade discovery (again) to resolve issues caused by inaccurate reporting from the `mdmclient` command. The `super` workflow no longer relies solely on the `mdmclient` command to determine software availability. As such, `super` workflows are now more likely to leverage `mist-cli` to determine macOS update/upgrade targets.
 - New `super-metrics.log` contains a history of elapsed times for total workflow completion and interactive user dialogs. In addition to total dialog open time, both the user's active (input devices are active) and inactive elapsed times are recorded while the dialog is open.
@@ -328,6 +345,7 @@
 - `super` [5.1.0-rc2 SHA-256: fdd0891117983d9864b6c6e79af1321acfbe07c8a53dfd0f19900c364d41a9f6](https://github.com/Macjutsu/super/blob/5.1.0-rc2/super.checksum.txt)
 
 ### Specific Changes (5.1.0-rc1)
+2025-07-10
 
 - New support for macOS 26 Tahoe.
 - New `--install-macos-minor-version-target=macOSVersionNumber` option allows you to target specific macOS minor updates (for example, 15.6.1). Note that targeting specific minor updates that are not the latest version is very likely to require full macOS installer downloads.
@@ -350,6 +368,7 @@
 - `super` [5.1.0-rc1 SHA-256: f28fab463885139970781cbe7aa83263f14b97a8246eb05a9ece0281fa6a10b9](https://github.com/Macjutsu/super/blob/5.1.0-rc1/super.checksum.txt)
 
 ### Specific Changes (5.1.0-beta5)
+2025-06-06
 
 - New `--config-clone=SourceConfigurationName` option duplicates an existing alternate configuration preference file. This option must be used with the `--config-edit=ConfigurationName` option to specify (a new or existing) destination for the copy of the cloned configuration. Any additional options specified in the same run are also applied to the destination configuration.
 - New configuration preference file attribute `ConfigEditTimestamp` is the date and time of the previous edits made to that configuration file from a previous `super` run.
@@ -362,6 +381,7 @@
 - `super` [5.1.0-beta5 SHA-256: 1ef92bbcb757037d6cc5c904bb91aad80df1b10ef364201160ff5bebbcd0ed8d](https://github.com/Macjutsu/super/blob/5.1.0-beta5/super.checksum.txt)
 
 ### Specific Changes (5.1.0-beta4)
+2025-06-06
 
 - New macOS Setup Assistant "done file" detection automatically defers the workflow if `super` is installed during new system provisioning. In other words, it's now safe to install `super` during macOS onboarding (including [ADE workflows](https://support.apple.com/guide/security/automated-device-enrollment-secc2cd563ef/web)), as it will automatically defer based on the `--deferral-timer-default=minutes` option or the default of 60 minutes.
 - New `--schedule-deferred-start-file=/local/path` option automatically defers the workflow if the specified file is not found. This allows for `super` to be safely installed during extended macOS onboarding workflows (like Jamf Setup Manager, Setup-Your-Mac, SplashBuddy, etc.), as it will automatically defer based on the `--deferral-timer-default=minutes` option or the default of 60 minutes.
@@ -377,6 +397,7 @@
 - `super` [5.1.0-beta4 SHA-256: a05ecc6ec1dea5568532196a70c98b178e944312ef45724f87afcbde1823f737](https://github.com/Macjutsu/super/blob/5.1.0-beta4/super.checksum.txt)
 
 ### Specific Changes (5.1.0-beta3)
+2025-05-30
 
 - New alternate configuration options allow you to maintain multiple different `super` workflow configurations:
 	- New `--config-edit-main` option allows you to create and update configuration settings in the main `super` preference file without starting the workflow. Any other workflow options specified at the same time (or in the same command line) are added to the main `/Library/Management/super/com.macjutsu.super.plist`.
@@ -399,6 +420,7 @@
 - `super` [5.1.0-beta3 SHA-256: b7064c5bd0e25186ddaf21f246a3526d89dea84ac891623b0d51b7145eadad65](https://github.com/Macjutsu/super/blob/5.1.0-beta3/super.checksum.txt)
 
 ### Specific Changes (5.1.0-beta2)
+2025-03-17
 
 - New `--version` option returns the `super` version number to standard output. Using this option does not require root permissions and does not start or interrupt the `super` workflow.
 - New `--config-status` option returns the status of a variety of items including the contents of the `super` folder and `super` settings files. While this option does require root permissions, it does not start or interrupt the `super` workflow.
@@ -411,6 +433,7 @@
 - `super` [5.1.0-beta2 SHA-256: 0d4a1bfa40bd8234a9f7759fbdc69ccf4033814c9cae0a0245c7b869e4f3f20a](https://github.com/Macjutsu/super/blob/5.1.0-beta2/super.checksum.txt)
 
 ### Specific Changes (5.1.0-beta1)
+2025-03-06
 
 - New `--install-safari-update-without-restarting` option targets Safari updates for installation without restarting the system. This is a counter-option to the existing `--install-non-system-updates-without-restarting` option that targets all non-system updates for installation without restarting the system. This option is also unique in that if Safari is not active, then the workflow installs the Safari update automatically with no user interaction.
 - New `--display-accessory-safari-update-file` option to specify a custom display accessory when the workflow target is a Safari update and Safari is actively in use.
@@ -427,6 +450,7 @@
 - `super` [5.1.0-beta1 SHA-256: 7fc290bfeb72e79d8445be10000eda182c904d99974857b379f0975a4fe3f7a6](https://github.com/Macjutsu/super/blob/5.1.0-beta1/super.checksum.txt)
 
 ### Specific Changes (5.0.0)
+2023-10-17
 
 - Updated scheduled install user selection dialog now allows for selections as soon as two minutes from the present. This minimum time can be adjusted via the `DIALOG_USER_SCHEDULE_MINIMUM_SELECTION_MINUTES` parameter in the `set_defaults()` function.
 - Significantly improved parsing of configuration profile restrictions for Apple software update deferrals now identifies and reports each type of restriction deferral (macOS major upgrades, macOS minor updates, and non-system software updates).
@@ -437,6 +461,7 @@
 - `super` [5.0.0 SHA-256: 730b9f74094f31618f2202a305f8a7d53273eab2aff571b0ff4ce65235f17e6c](https://github.com/Macjutsu/super/blob/main/super.checksum.txt)
 
 ### Specific Changes (5.0.0-rc1)
+2023-10-02
 
 - New [IBM Notifier 3.2.1](https://github.com/IBM/mac-ibm-notifications/releases) is automatically installed. (Thanks to @SMartorelli for his dedication to the project!)
 - Initial draft of [the `super` v5.x beta Wiki](https://github.com/Macjutsu/super-beta-wiki/wiki)!
@@ -456,6 +481,7 @@
 - `super` [5.0.0-rc1 SHA-256: 84532f9b0c67f65253206cbea28efd65a4f2fa6a9984db54a6d31b7c359cf691](https://github.com/Macjutsu/super/blob/5.0.0-rc1/super.checksum.txt)
 
 ### Specific Changes (5.0.0-beta5)
+2023-09-22
 
 - Significantly improved macOS update/upgrade download workflow now automatically attempts authenticated `softwareupdate` downloads if there are previously saved authentication credentials. Further, if the `--auth-credential-failover-to-user` or the `--auth-mdm-failover-to-user` options are enabled, the download workflow can fail over to user authentication.
 - Updated restart validation workflow now automatically retries every 5 minutes (as opposed to every 60 minutes) if there are errors when attempting to install non-system Apple software updates or interacting with Jamf Pro. This deferral timer can be manually modified in the script by editing the `DEFERRAL_TIMER_RESTART_VALIDATION_ERROR_MINUTES` parameter.
@@ -468,6 +494,7 @@
 - `super` [5.0.0-beta5 SHA-256: fb407f3d625a4235795ccd626120afd89692255883b98c13048c001fd1b927f9](https://github.com/Macjutsu/super/blob/5.0.0-beta5/super.checksum.txt)
 
 ### Specific Changes (5.0.0-beta4)
+2023-09-19
 
 - New macOS update/upgrade download workflow detects authentication errors and automatically adjusts to require authentication for macOS update/upgrade workflows.
 - Updated user authentication dialog variations to support authenticated downloads and scheduled installations.
@@ -479,7 +506,8 @@
 - Countless typo fixes and improvements to both regular and verbose log output.
 - `super` [5.0.0-beta4 SHA-256: 94abd4765009a2aa79bcfb6396a00361102cba37f61c46421ef5504a6092445e](https://github.com/Macjutsu/super/blob/5.0.0-beta4/super.checksum.txt)
 
-### Specific Changes (5.0.0-beta4)
+### Specific Changes (5.0.0-beta3)
+2023-09-09
 
 - New `--schedule-workflow-active` option allows you to define multiple weekday time frames that specify when the `super` workflow is allowed to be active (aka "maintenance windows"). Each schedule workflow active time frame must be specified using the following format `DAY:hh:mm-hh:mm` where weekdays are defined as `MON|TUE|WED|THU|FRI|SAT|SUN` and times are in 24-hour format. Multiple ranges are separated by a comma with no spaces. For example, if you want the `super` workflow to only run on the afternoons during the middle of the work week then you would specify `--schedule-workflow-active=TUE:13:00-17:00,WED:13:00-17:00,THU:13:00-17:00`.
 - Significant rearchitecting to all deferral, scheduled installation, and deadline behaviors in order to coordinate with new `--schedule-workflow-active` option. In most cases, `super` automatically adjusts workflow timings to fit within the scheduled active time frames. These automatic adjustments always show as warnings in the super.log.
@@ -511,6 +539,7 @@
 - `super` [5.0.0-beta4 SHA-256: 119c3e891b2d116be21c32c6abb567f17aca4c5e00b4bd81a4aceca371cb931a](https://github.com/Macjutsu/super/blob/5.0.0-beta4/super.checksum.txt)
 
 ### Specific Changes (5.0.0-beta2)
+2023-7-26
 
 - New `--workflow-reset-super-after-completion` option can be combined with other local options to define a "temporary" workflow that resets `super` after the workflow has successfully completed. For example, you can combine this option with the `--install-macos-major-upgrades` option to begin a macOS major upgrade workflow that, upon completion, resets `super` to the default behavior of only installing macOS minor updates. Note that managed preferences (via configuration profile) still override any local settings.
 - Updated install now workflow behavior returns the `--workflow-install-now-off` option and associated managed preference `WorkflowInstallNow`. This allows you to once again define a "permanent" install now workflow behavior. Obviously, for a temporary install now workflow you can leverage the new `--workflow-reset-super-after-completion` option.
@@ -548,6 +577,7 @@
 - `super` 5.0.0-beta2 SHA-256: 52a9a9c25a9283935dc46086700aa5ec1faab3bc1c58c26058e0893b847a257a
 
 ### Specific Changes (5.0.0-beta1 formerly 4.1.0-beta1)
+2023-5-15
 
 - New software update/upgrade status checking workflow leverages `mdmclient` as the primary source for availability information. This significantly improves reliability, performance, and allows for confirmed discovery of native macOS software update/upgrade deferrals.
 - New software update/upgrade deferral parsing and reporting workflow ensures that native macOS deferral rules (when managed via macOS configuration profile) are always followed. Further, deferred items are reported in the super.log for reference.
@@ -573,7 +603,10 @@
 - Updated [example MDM configuration profiles for `super` v5.0.0-beta1](https://github.com/Macjutsu/super/tree/5.0.0-beta1/Example-MDM).
 - Updated [Jamf Pro External Application Custom Schema for `super` v5.0.0-beta1](https://github.com/Macjutsu/super/tree/5.0.0-beta1/Example-MDM). (Huge thanks to @tonyyo11 for taking this on!)
 
-## [4.0.x] Highlights
+# S.U.P.E.R.M.A.N. [4.0.3]
+2023-12-14
+
+### Highlights (4.0.x)
 
 - New option to save the user's password for future automatic macOS updates and upgrades. Literally, "Save Password" but for automatic macOS updates and upgrades.
 - New display customization options including unmovable dialogs and hide background mode courtesy of [IBM Notifier 3.x](https://github.com/IBM/mac-ibm-notifications).
@@ -596,11 +629,8 @@
 - Updated [Jamf Pro Extension Attribute scripts](https://github.com/Macjutsu/super/blob/main/Super-Friends/) now support both `super` versions 3.0 and 4.x.
 - Updated [example MDM configuration profiles for `super` v4.x](https://github.com/Macjutsu/super/tree/main/Example-MDM).
 
-### Known Issues (4.0.x)
-
-- The Jamf Pro [(Beta) managed software updates feature](https://learn.jamf.com/bundle/jamf-pro-documentation-current/page/Updating_macOS_Groups_Using_Beta_Managed_Software_Updates.html) does not support the macOS beta program. To install macOS beta updates or upgrades, you must disable the (Beta) managed software updates feature in Jamf Pro or use a local authentication option.
-
 ### Specific Changes (4.0.3)
+2023-12-14
 
 - New [IBM Notifier 3.1.0](https://github.com/IBM/mac-ibm-notifications/releases/tag/v-3.1.0-b-110) is automatically installed. (Thanks to @SMartorelli for his dedication to the project!)
 - Improved IBM Notifier behavior no longer clips the end of line wrapped text.
@@ -782,9 +812,9 @@
 - Countless improvements to both regular and verbose log output.
 - `super` 4.0.0-beta2 SHA-256: f179ef824b128510f8867388d6d0252044cd2b4b36036181293a7601873c9ee3
 
-## [3.0]
-
+# S.U.P.E.R.M.A.N. [3.0]
 2023-06-01
+
 - New reporting of Jamf Pro version number in super.log, if the computer is managed by Jamf Pro. (Thanks to @wacko for recommending this one!)
 - New [Jamf Pro External Application Custom Schema for MDM Configuration Profiles](https://github.com/Macjutsu/super/blob/main/Example-MDM/Jamf-Pro-External-Application-Custom-Schema-com.macjutsu.super-v3.JSON) courtesy of @wacko and @theadamcraig!
 - Improved verbose mode now shows the saved `super` settings (com.macjutsu.super.plist) on exit.
@@ -794,7 +824,6 @@
 - `super` 3.0 SHA-256: ac297dd3f5496a20648e35b73313ccddd8843a75cc95c9dadb9d900a60b8edd8
 
 ### [3.0rc2]
-
 2023-05-30
 
 - [The Wiki has finally been updated with a first draft for `super` version 3!](https://github.com/Macjutsu/super/wiki)
@@ -804,7 +833,6 @@
 - `super` 3.0rc2 SHA-256: 8999783b7fd29e43360b167a61d7e566b0de9be89e7d5c6cca2d3bf7112a593c
 
 ### [3.0rc1]
-
 2023-05-18
 
 - __UPGRADE NOTICE: Any version of `super` prior to 3.0b4 may unintentionally upgrade computers with macOS 12.6.2 to macOS 13.1+. You should avoid using any version of `super` prior to version 3.0b4 on macOS 12 or newer.__
@@ -817,7 +845,6 @@
 - `super` 3.0rc1 SHA-256: 88e8b15c02bff48dcab1842092289f66eea1b38a2d470ae6361ecc71ed0fe7b3
 
 ### [3.0b12]
-
 2023-05-04
 
 - __UPGRADE NOTICE: Any version of `super` prior to 3.0b4 may unintentionally upgrade computers with macOS 12.6.2 to macOS 13.1+. You should avoid using any version of `super` prior to version 3.0b4 on macOS 12 or newer.__
@@ -828,7 +855,6 @@
 - `super` 3.0b12 SHA-256: 747d9311ff411904b4a0e0cd0d17ab1ad7e4169f5c364e8e41c39751e0940dd5
 
 ### [3.0b11]
-
 2023-05-04
 
 - __UPGRADE NOTICE: Any version of `super` prior to 3.0b4 may unintentionally upgrade computers with macOS 12.6.2 to macOS 13.1+. You should avoid using any version of `super` prior to version 3.0b4 on macOS 12 or newer.__
@@ -857,7 +883,6 @@
 - `super` 3.0b11 SHA-256: 7e74c463511b2962c7b984db889256a98c606219fe70af89c2d9d32981f89fd0
 
 ### [3.0b10]
-
 2023-03-29
 
 - __UPGRADE NOTICE: Any version of `super` prior to 3.0b4 may unintentionally upgrade computers with macOS 12.6.2 to macOS 13.1+. You should avoid using any version of `super` prior to version 3.0b4 on macOS 12 or newer.__
@@ -885,7 +910,6 @@
 - `super` 3.0b10 SHA-256: 737f9a054d86173bc08e07bfdf23045b869b6c54a9cf6d3851f2f638aed07105
 
 ### [3.0b9]
-
 2023-03-21
 
 - __UPGRADE NOTICE: Any version of `super` prior to 3.0b4 may unintentionally upgrade computers with macOS 12.6.2 to macOS 13.1+. You should avoid using any version of `super` prior to version 3.0b4 on macOS 12 or newer.__
@@ -937,7 +961,6 @@
 - `super` 3.0b9 SHA-256: 07c75419c723a5c7effd520ed52095b83cd7e806e924cb49dcc11260c41a018e
 
 ### [3.0b8]
-
 2023-02-20
 
 - __UPGRADE NOTICE: Any version of `super` prior to 3.0b4 may unintentionally upgrade computers with macOS 12.6.2 to macOS 13.1+. You should avoid using any version of `super` prior to version 3.0b4 on macOS 12 or newer.__
@@ -967,7 +990,6 @@
 - `super` 3.0b8 SHA-256: a38c66833811b2de2839a3c2f2c47523879cf9ce6eb5be40fc54a3793658d45a
 
 ### [3.0b7]
-
 2023-02-16
 
 - __UPGRADE NOTICE: Any version of `super` prior to 3.0b4 may unintentionally upgrade computers with macOS 12.6.2 to macOS 13.1+. You should avoid using any version of `super` prior to version 3.0b4 on macOS 12 or newer.__
@@ -985,7 +1007,6 @@
 - `super` 3.0b7 SHA-256: 23c6402379154f249d8ff6e1182bf500960fb118bdf16b4ccb01d6df26a91e85
 
 ### [3.0b6]
-
 2023-01-05
 
 - __UPGRADE NOTICE: Any version of `super` prior to 3.0b4 may unintentionally upgrade computers with macOS 12.6.2 to macOS 13.1+. You should avoid using any version of `super` prior to version 3.0b4 on macOS 12 or newer.__
@@ -1000,7 +1021,6 @@
 - `super` 3.0b6 SHA-256: b7bae8e206e6af5b3368a032853926830914a1ee9f6b66cc5e46b60b26d19cd3
 
 ### [3.0b5]
-
 2022-12-22
 
 - __UPGRADE NOTICE: Any version of `super` prior to 3.0b4 may unintentionally upgrade computers with macOS 12.6.2 to macOS 13.1+. You should avoid using any version of `super` prior to version 3.0b4 on macOS 12 or newer.__
@@ -1015,7 +1035,6 @@
 - `super` 3.0b5 SHA-256: 84023c8ccff2f22e5000fd35588935e5923b236cfc982b4686bc750f7908c2fc
 
 ### [3.0b4]
-
 2022-12-12
 
 - __UPGRADE NOTICE: Any version of `super` prior to 3.0b4 may unintentionally upgrade computers with macOS 12.6.2 to macOS 13.1+. You should avoid using any version of `super` prior to version 3.0b4 on macOS 12 or newer.__
@@ -1037,7 +1056,6 @@
 - `super` 3.0b4 SHA-256: 4e62e721266ccb4e93fad48c9e928f3a29eb2ab62e10a83950a7728a59863fb6
 
 ### [3.0b3]
-
 2022-11-03
 
 - New timeouts for each distinct update phase. These timeouts can be customized in the `setDefaults()` function of the script; `checkTimeoutSECONDS=120`, `recommendedTimeoutSECONDS=300`, `mdmTimeoutSECONDS=120`, `downloadTimeoutSECONDS=120`, `prepareTimeoutSECONDS=600`, `applyTimeoutSECONDS=60`, and `asuTimeoutSECONDS=300`.
@@ -1047,7 +1065,6 @@
 - `super` 3.0b3 SHA-256: e845729d8227d5c71e25971464e99ad477aaca7f1b6970fec6aeb05c4beb6948
 
 ### [3.0b2]
-
 2022-10-22
 
 - Renamed the option to prefer `jamfHelper` dialogs and notifications to `--prefer-jamf-helper`. Likewise, the managed preference key has also been renamed to `PreferJamfHelper`.
@@ -1056,7 +1073,6 @@
 - `super` 3.0b2 SHA-256: a840e6dfeca4ece84b79969e41f2c077fc671f5c71893a23d65030a5c1c77f9c
 
 ### [3.0b1]
-
 2022-10-21
 
 - New support for macOS Ventura 13.
@@ -1084,8 +1100,7 @@
 - Starting with `super` 3.0b1, checksums are provided with each release...
 - `super` 3.0b1 SHA-256: e1b16ed4dd307fa4a19cf987bddd2010dee0ec2cdd33acd25d2b4320507f2136
 
-## [2.0]
-
+# S.U.P.E.R.M.A.N. [2.0]
 2022-09-02
 
 - The [S.U.P.E.R.M.A.N. Wiki](https://github.com/Macjutsu/super/wiki) is finally helpful!
@@ -1094,7 +1109,6 @@
 - Spellcheck! So. Many. Typos.
 
 ### [2.0rc1]
-
 2022-08-23
 
 - Validated against the late August 2022 Apple Security Updates.
@@ -1104,7 +1118,6 @@
 - Resolved an issue where deleting account credentials did not set the appropriate update workflow.
 
 ### [2.0b2]
-
 2022-08-01
 
 - Re-arranged the main workflow so that if there is no current user, then the system update is attempted immediately, thus skipping the pre-download functions. This prevents an issue where in some cases `softwareupdate` was re-downloading the system update.
@@ -1115,7 +1128,6 @@
 - Resolved an issue when validating the maximum seconds for the `--recheck-defer` option.
 
 ### [2.0b1]
-
 2022-06-16
 
 - There are so many new features in `super` 2.x that any existing scripts, Configuration Profiles, or other workflows designed for `super` 1.x are not compatible with `super` 2.x. Please review `sudo super --help` in addition to this change log!
@@ -1136,22 +1148,19 @@
 - MDM workflow parsing updates should improve detection of MDM download and install progress.
 - A lot of documentation improvements and internal refactoring to align with new features and renamed options.
 
-## [1.1.1]
-
+# S.U.P.E.R.M.A.N. [1.1.1]
 2022-05-25
 
 - No code changes in `super` script.
 - [Significant macOS Monterey requirement changes](https://github.com/Macjutsu/super#requirements) to work around `softwareupdate` workflows that are hanging during system update downloads. Please see the "macOS Monterey Notification Fix Requirement" section. ([#11](https://github.com/Macjutsu/super/pull/11), thanks to @KMudedla).
 
 ## [1.1]
-
 2022-05-20
 
 - Resolved missing code that prevented the `PreferJamf` managed preference key from being respected.
 - The `--prefer-jamf` option now results in an exit error if run from a computer with no Jamf binary.
 
 ### [1.1b2]
-
 2022-05-16
 
 - When used with Jamf Pro 10.38 or newer, all MDM software update commands now use the Jamf Pro API (as opposed to the Classic API).
@@ -1162,7 +1171,6 @@
 - Various code syntax changes per [ShellCheck](https://github.com/koalaman/shellcheck) recommendations.
 
 ### [1.1b1]
-
 2022-05-10
 
 - The super workflow now automatically installs all available non-restart required "recommended" Apple software updates on both Intel and Apple Silicon computers prior to downloading any restart required system updates. Thus, all non-restart required updates are installed before the user is prompted to restart.
@@ -1178,7 +1186,6 @@
 - Resolved text encoding issue causing "?" to appear in notifications and dialogs ([#6](https://github.com/Macjutsu/super/pull/6), thanks to @kenchan0130).
 
 ### [1.0rc1]
-
 2022-03-14
 
 - Jamf Pro no longer required for `softwareupdate` workflows.
@@ -1187,7 +1194,6 @@
 - Example managed preference file com.macjutsu.super.plist
 
 ### [1.0b]
-
 2022-03-09
 
  - [IBM Notifier](https://github.com/IBM/mac-ibm-notifications) is automatically downloaded and installed to the `super` working folder.
@@ -1200,7 +1206,6 @@
  - Logging and verbose mode improvements.
 
 ### [0.9]
-
 2022-02-28
 
 - Initial private release.
