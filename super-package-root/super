@@ -4571,12 +4571,8 @@ check_schedule_workflow_active() {
 			else
 				schedule_workflow_active_next_start_epoch_array+=("${schedule_workflow_active_time_frame_start_epoch}")
 			fi
-		elif [[ $workflow_time_epoch -gt $schedule_workflow_active_time_frame_end_epoch ]]; then # The current time is past the end time of the ${schedule_workflow_active_time_frame}.
-			if [[ "${workflow_time_weekday}" == "${schedule_workflow_active_time_frame:0:3}" ]]; then # Same weekday: this week's window already ended, so move to next week (+7d).
-				schedule_workflow_active_next_start_epoch_array+=("$(date -r "${schedule_workflow_active_time_frame_start_epoch}" -v+7d +%s)")
-			else # Other weekdays: next occurrence via +Weekday.
-				schedule_workflow_active_next_start_epoch_array+=("$(date -j -v+"${schedule_workflow_active_time_frame:0:3}"d -v"${schedule_workflow_active_time_frame:4:2}"H -v"${schedule_workflow_active_time_frame:7:2}"M -v00S +%s)")
-			fi
+		else # The current time is at or past the end time of the ${schedule_workflow_active_time_frame}, so move to the same time frame next week.
+			schedule_workflow_active_next_start_epoch_array+=("$(date -r "${schedule_workflow_active_time_frame_start_epoch}" -v+7d -v"${schedule_workflow_active_time_frame:4:2}"H -v"${schedule_workflow_active_time_frame:7:2}"M -v00S +%s)")
 		fi
 	done
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: schedule_workflow_active_deferral is: ${schedule_workflow_active_deferral}"
@@ -4615,8 +4611,8 @@ set_schedule_workflow_active_adjustments() {
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deferral_timer_epoch_temp: ${deferral_timer_epoch_temp}"
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deferral_timer_days_away: ${deferral_timer_days_away}"
 		
-		# Loop through the weekdays (starting with today) and set ${schedule_workflow_active_match_start_epochs_array[*]} accordingly.
-		for ((counter=0; counter<7; ++counter)); do
+		# Loop through the weekdays (starting with today and including the same weekday next week) and set ${schedule_workflow_active_match_start_epochs_array[*]} accordingly.
+		for ((counter=0; counter<8; ++counter)); do
 			local deferral_timer_weekday && deferral_timer_weekday="$(date -v+$((deferral_timer_days_away + counter))d +%a | tr '[:lower:]' '[:upper:]')"
 			for schedule_workflow_active_time_frame in "${schedule_workflow_active_array[@]}"; do
 				if [[ "${schedule_workflow_active_time_frame:0:3}" == "${deferral_timer_weekday}" ]]; then
