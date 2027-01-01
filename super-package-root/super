@@ -7129,7 +7129,7 @@ download_macos_msu() {
 		kick_softwareupdated
 	fi
 	[[ -n "${log_stream_msu_workflow_pid}" ]] && kill -9 "${log_stream_msu_workflow_pid}" > /dev/null 2>&1
-	[[ -n "${log_stream_msu_workflow_verbose_pid}" ]] && kill -9 "${log_stream_msu_workflow_pid}" > /dev/null 2>&1
+	[[ -n "${log_stream_msu_workflow_verbose_pid}" ]] && kill -9 "${log_stream_msu_workflow_verbose_pid}" > /dev/null 2>&1
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: download_macos_msu_error is: ${download_macos_msu_error}"
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: msu_macos_download_required is: ${msu_macos_download_required}"
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_download_macos_auth_required is: ${workflow_download_macos_auth_required}"
@@ -7719,7 +7719,7 @@ install_macos_msu() {
 		fi
 	done < <(tail -n1 -F "${MSU_WORKFLOW_LOG}" | tr -u '%' '\n')
 	[[ -n "${log_stream_msu_workflow_pid}" ]] && kill -9 "${log_stream_msu_workflow_pid}" > /dev/null 2>&1
-	[[ -n "${log_stream_msu_workflow_verbose_pid}" ]] && kill -9 "${log_stream_msu_workflow_pid}" > /dev/null 2>&1
+	[[ -n "${log_stream_msu_workflow_verbose_pid}" ]] && kill -9 "${log_stream_msu_workflow_verbose_pid}" > /dev/null 2>&1
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: install_msu_macos_start_error is: ${install_msu_macos_start_error}"
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: install_msu_macos_start_timeout is: ${install_msu_macos_start_timeout}"
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: install_msu_macos_timeout_error is: ${install_msu_macos_timeout_error}"
