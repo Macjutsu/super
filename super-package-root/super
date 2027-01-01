@@ -6220,7 +6220,8 @@ get_msu_list() {
 				wait "${get_msu_list_pid}"
 				break
 			fi
-		done < <(tail -n1 -F "${get_msu_list_log}")
+		done < <(exec tail -n1 -F "${get_msu_list_log}")
+		pkill -f "^tail -n1 -F ${get_msu_list_log}\$" > /dev/null 2>&1 # Otherwise this keeps running after super exits.
 	else
 		get_msu_list_error="FALSE"
 		get_msu_list_timeout="FALSE"
@@ -6283,7 +6284,8 @@ get_macos_installers_list() {
 				wait "${get_macos_installers_list_pid}"
 				break
 			fi
-		done < <(tail -n1 -F "${get_macos_installers_list_log}")
+		done < <(exec tail -n1 -F "${get_macos_installers_list_log}")
+		pkill -f "^tail -n1 -F ${get_macos_installers_list_log}\$" > /dev/null 2>&1 # Otherwise this keeps running after super exits.
 	else
 		get_macos_installers_list_error="FALSE"
 		get_macos_installers_list_timeout="FALSE"
