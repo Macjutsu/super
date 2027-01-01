@@ -406,6 +406,9 @@ show_config_status() {
 		log_super "Helper Error: No mist-cli binary in the expected location at ${MIST_CLI_BINARY}."
 	else
 		check_mist_cli
+		local config_mist_cache_server && config_mist_cache_server="$(get_mist_cache_server)"
+		[[ -n "${config_mist_cache_server}" ]] && log_super "Helper Status: mist-cli will use Apple Content Caching server: ${config_mist_cache_server}"
+		[[ -z "${config_mist_cache_server}" ]] && log_super "Helper Status: No Apple Content Caching server found for mist-cli."
 	fi
 	[[ -f "${JAMF_PRO_BINARY}" ]] && check_jamf_pro_binary
 	
@@ -7135,6 +7138,37 @@ download_macos_msu() {
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_download_macos_auth_required is: ${workflow_download_macos_auth_required}"
 }
 
+# Echo http://host:port for the lowest-rank, healthy, reachable Content Cache that offers shared caching, or empty if none. Favored caches win a tie.
+# Used by mist download installer only; mist list does not support --caching-server. HTTP only (not HTTPS).
+get_mist_cache_server() {
+	[[ ! -x "/usr/bin/AssetCacheLocatorUtil" ]] && return 0
+	local cache_output
+	local cache_output_file && cache_output_file=$(mktemp "${TMPDIR:-/tmp}/super-cache.XXXXXX")
+	local cache_wait=0
+	/usr/bin/AssetCacheLocatorUtil --json > "${cache_output_file}" 2> /dev/null &
+	local cache_pid="$!"
+	while kill -0 "${cache_pid}" 2> /dev/null && [[ $cache_wait -lt 30 ]]; do # Never let a stuck lookup block the workflow.
+		sleep 1
+		cache_wait=$((cache_wait + 1))
+	done
+	kill -9 "${cache_pid}" > /dev/null 2>&1
+	wait "${cache_pid}" 2> /dev/null
+	cache_output=$(<"${cache_output_file}")
+	rm -f "${cache_output_file}"
+	[[ -z "${cache_output}" ]] && return 0
+
+	# Only the refreshed results for system services matter, because the saved ones can be out of date.
+	local best_hostport && best_hostport=$(jq -r '.results as $results | [$results.system["refreshed servers"]["shared caching"][]? | select(.healthy == true) | select(.hostport as $hostport | $results.reachability == null or ($results.reachability | index([$hostport]) != null))] | sort_by(.rank, (.favored | not)) | .[0].hostport // empty' <<< "${cache_output}" 2> /dev/null)
+	[[ ! "${best_hostport}" =~ ^[A-Za-z0-9._-]+:[0-9]+$ ]] && best_hostport=""
+	
+	# Verbose logs go to stderr: log_super writes to stdout, which callers capture as the server URL.
+	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: best_hostport is: ${best_hostport}" >&2
+	if [[ -n "${best_hostport}" ]]; then
+		echo "http://${best_hostport}"
+	fi
+	return 0
+}
+
 # Download macOS installer via ${MIST_CLI_BINARY}, and also save responses to ${SUPER_LOG}, ${INSTALLER_WORKFLOW_LOG}, and ${SUPER_MAIN_PLIST}.
 download_macos_installer() {
 	# If ${test_mode} then it's not necessary to continue this function.
@@ -7153,12 +7187,25 @@ download_macos_installer() {
 	log_status "Running: mist-cli Status: Starting ${installer_macos_title} ${installer_macos_version}-${installer_macos_build} download installer workflow."
 	log_installer "**** S.U.P.E.R.M.A.N. ${SUPER_VERSION} - DOWNLOAD ${installer_macos_title} ${installer_macos_version}-${installer_macos_build} INSTALLER APP START ****"
 	
+	# If available, use an Apple Content Caching server, unless the previous download via the same server failed.
+	local mist_cache_server && mist_cache_server="$(get_mist_cache_server)"
+	local mist_cache_args=()
+	if [[ -z "${mist_cache_server}" ]]; then
+		log_super "mist-cli Status: No Apple Content Caching server found, downloading directly from Apple."
+	elif [[ "$(get_pref "MistCacheServerFailed")" == "${mist_cache_server}" ]]; then
+		log_super "mist-cli Warning: The previous download via Apple Content Caching server ${mist_cache_server} failed, downloading directly from Apple."
+		delete_pref_main "MistCacheServerFailed"
+	else
+		log_super "mist-cli Status: Using Apple Content Caching server ${mist_cache_server}."
+		mist_cache_args=(--caching-server "${mist_cache_server}")
+	fi
+	
 	# Background the ${MIST_CLI_BINARY} download process and send to ${INSTALLER_WORKFLOW_LOG}.
 	if [[ "${system_macos_beta_enrollment}" == "FALSE" ]]; then
-		"${MIST_CLI_BINARY}" download installer --force --no-ansi --output-directory "/Applications" --compatible "${installer_macos_build}" application --application-name "Install %NAME%.app" >> "${INSTALLER_WORKFLOW_LOG}" 2>&1 &
+		"${MIST_CLI_BINARY}" download installer --force --no-ansi --output-directory "/Applications" --compatible "${mist_cache_args[@]}" "${installer_macos_build}" application --application-name "Install %NAME%.app" >> "${INSTALLER_WORKFLOW_LOG}" 2>&1 &
 		local download_installer_macos_mist_pid="$!"
 	else # macOS beta workflow.
-		"${MIST_CLI_BINARY}" download installer --force --no-ansi --output-directory "/Applications" --compatible --include-betas "${installer_macos_build}" application --application-name "Install %NAME%.app" >> "${INSTALLER_WORKFLOW_LOG}" 2>&1 &
+		"${MIST_CLI_BINARY}" download installer --force --no-ansi --output-directory "/Applications" --compatible --include-betas "${mist_cache_args[@]}" "${installer_macos_build}" application --application-name "Install %NAME%.app" >> "${INSTALLER_WORKFLOW_LOG}" 2>&1 &
 		local download_installer_macos_mist_pid="$!"
 	fi
 	
@@ -7260,6 +7307,7 @@ download_macos_installer() {
 		kill -9 "${download_installer_macos_mist_pid}" > /dev/null 2>&1
 		download_installer_macos_error="TRUE"
 		delete_pref_main "MacOSInstallerDownloaded"
+		[[ -n "${mist_cache_args[*]}" ]] && set_pref_main "MistCacheServerFailed" "${mist_cache_server}"
 	fi
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: download_installer_macos_error is: ${download_installer_macos_error}"
 	[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: installer_macos_download_required is: ${installer_macos_download_required}"
