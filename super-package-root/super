@@ -7408,6 +7408,10 @@ workflow_download_macos() {
 			[[ "${dialog_insufficient_storage_error}" == "TRUE" ]] && log_status "Inactive Error: Download macOS update/upgrade workflow failed due to insufficient storage, install now workflow cannot continue."
 			[[ "${dialog_user_auth_error}" == "TRUE" ]] && log_super "Error: Download macOS update/upgrade workflow failed due to user authentication error, install now workflow cannot continue."
 			[[ "${dialog_user_auth_error}" == "TRUE" ]] && log_status "Inactive Error: Download macOS update/upgrade workflow failed due to user authentication error, install now workflow cannot continue."
+			if [[ "${dialog_insufficient_storage_error}" != "TRUE" ]] && [[ "${dialog_user_auth_error}" != "TRUE" ]]; then # Any other failure.
+				log_super "Error: Download macOS update/upgrade workflow failed, install now workflow cannot continue."
+				log_status "Inactive Error: Download macOS update/upgrade workflow failed, install now workflow cannot continue."
+			fi
 			notification_install_now_failed & disown
 			exit_error
 		else # Default super workflow.
@@ -7416,6 +7420,10 @@ workflow_download_macos() {
 			[[ "${dialog_insufficient_storage_error}" == "TRUE" ]] && log_status "Pending: Download macOS update/upgrade workflow failed due to insufficient storage, trying again in ${deferral_timer_minutes} minutes."
 			[[ "${dialog_user_auth_error}" == "TRUE" ]] && log_super "Error: Download macOS update/upgrade workflow failed due to user authentication error, trying again in ${deferral_timer_minutes} minutes."
 			[[ "${dialog_user_auth_error}" == "TRUE" ]] && log_status "Pending: Download macOS update/upgrade workflow failed due to user authentication error, trying again in ${deferral_timer_minutes} minutes."
+			if [[ "${dialog_insufficient_storage_error}" != "TRUE" ]] && [[ "${dialog_user_auth_error}" != "TRUE" ]]; then # Any other failure.
+				log_super "Error: Download macOS update/upgrade workflow failed, trying again in ${deferral_timer_minutes} minutes."
+				log_status "Pending: Download macOS update/upgrade workflow failed, trying again in ${deferral_timer_minutes} minutes."
+			fi
 			set_auto_launch_deferral
 		fi
 	fi
@@ -8268,6 +8276,10 @@ workflow_install_active_user() {
 			[[ "${dialog_power_required_error}" == "TRUE" ]] && log_status "Inactive Error: macOS update/upgrade workflow failed due to insufficient power, install now workflow cannot continue."
 			[[ "${dialog_user_auth_error}" == "TRUE" ]] && log_super "Error: macOS update/upgrade workflow failed due to user authentication error, install now workflow cannot continue."
 			[[ "${dialog_user_auth_error}" == "TRUE" ]] && log_status "Inactive Error: macOS update/upgrade workflow failed due to user authentication error, install now workflow cannot continue."
+			if [[ "${dialog_insufficient_storage_error}" != "TRUE" ]] && [[ "${dialog_power_required_error}" != "TRUE" ]] && [[ "${dialog_user_auth_error}" != "TRUE" ]]; then # Any other failure.
+				log_super "Error: macOS update/upgrade workflow failed, install now workflow cannot continue."
+				log_status "Inactive Error: macOS update/upgrade workflow failed, install now workflow cannot continue."
+			fi
 			notification_install_now_failed & disown
 			exit_error
 		else # Default super workflow.
@@ -8278,6 +8290,10 @@ workflow_install_active_user() {
 			[[ "${dialog_power_required_error}" == "TRUE" ]] && log_status "Pending: macOS update/upgrade workflow failed due to insufficient power, trying again in ${deferral_timer_minutes} minutes."
 			[[ "${dialog_user_auth_error}" == "TRUE" ]] && log_super "Error: macOS update/upgrade workflow failed due to user authentication error, trying again in ${deferral_timer_minutes} minutes."
 			[[ "${dialog_user_auth_error}" == "TRUE" ]] && log_status "Pending: macOS update/upgrade workflow failed due to user authentication error, trying again in ${deferral_timer_minutes} minutes."
+			if [[ "${dialog_insufficient_storage_error}" != "TRUE" ]] && [[ "${dialog_power_required_error}" != "TRUE" ]] && [[ "${dialog_user_auth_error}" != "TRUE" ]]; then # Any other failure.
+				log_super "Error: macOS update/upgrade workflow failed, trying again in ${deferral_timer_minutes} minutes."
+				log_status "Pending: macOS update/upgrade workflow failed, trying again in ${deferral_timer_minutes} minutes."
+			fi
 			notification_failed & disown
 			set_auto_launch_deferral
 		fi
