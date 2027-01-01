@@ -4595,6 +4595,12 @@ check_schedule_workflow_active() {
 	IFS="${previous_ifs}"
 }
 
+# Echo the number of calendar days from today until the day of epoch ${1}. Measuring to midday prevents the 23 and 25 hour days of daylight saving changes from shifting the result.
+get_days_away() {
+	local days_away_noon_epoch && days_away_noon_epoch=$(date -j -f %Y-%m-%d:%H:%M:%S "$(date -r "${1}" +%Y-%m-%d):12:00:00" +%s)
+	echo $(((days_away_noon_epoch - $(date -v+0d -v0H -v0M -v0S +%s)) / 86400))
+}
+
 # This function facilitates logging and adjustments to workflow timing when the ${schedule_workflow_active} option is enabled.
 set_schedule_workflow_active_adjustments() {
 	local previous_ifs="${IFS}" && IFS=','
@@ -4611,7 +4617,7 @@ set_schedule_workflow_active_adjustments() {
 		local deferral_timer_match="FALSE"
 		[[ -n "${deferral_timer_minutes_schedule_workflow_active_check}" ]] && local deferral_timer_epoch_temp=$((workflow_time_epoch + (deferral_timer_minutes_schedule_workflow_active_check * 60)))
 		[[ -n "${deferral_timer_menu_schedule_workflow_active_check}" ]] && local deferral_timer_epoch_temp=$((workflow_time_epoch + (deferral_timer_menu_schedule_workflow_active_check * 60)))
-		local deferral_timer_days_away=$(((deferral_timer_epoch_temp - $(date -v+0d -v0H -v0M -v0S +%s)) / 86400))
+		local deferral_timer_days_away && deferral_timer_days_away=$(get_days_away "${deferral_timer_epoch_temp}")
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deferral_timer_epoch_temp: ${deferral_timer_epoch_temp}"
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deferral_timer_days_away: ${deferral_timer_days_away}"
 		
@@ -4666,7 +4672,7 @@ set_schedule_workflow_active_adjustments() {
 	# If there is a ${deadline_epoch_schedule_workflow_active_check} then adjust it to coordinate with the ${schedule_workflow_active} and set ${deadline_epoch_schedule_workflow_active_adjusted} accordingly then return.
 	if [[ -n "${deadline_epoch_schedule_workflow_active_check}" ]]; then
 		local deadline_epoch_temp && deadline_epoch_temp=$(date -j -f %Y-%m-%d:%H:%M:%S "$(date -r "${deadline_epoch_schedule_workflow_active_check}" "+%Y-%m-%d:23:59:59")" +%s)
-		local deadline_days_away=$(((deadline_epoch_temp - $(date -v+0d -v0H -v0M -v0S +%s)) / 86400))
+		local deadline_days_away && deadline_days_away=$(get_days_away "${deadline_epoch_temp}")
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deadline_epoch_temp: ${deadline_epoch_temp}"
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deadline_days_away: ${deadline_days_away}"
 		
@@ -4780,7 +4786,7 @@ set_schedule_workflow_active_adjustments() {
 		
 		# If needed, find future ${schedule_workflow_active} time frames by looping through 7 weekdays in reverse from the scheduled day and set ${schedule_workflow_active_match_start_epochs_array[*]} accordingly.
 		if [[ -z "${schedule_workflow_active_match_start_epochs_array[*]}" ]]; then
-			local workflow_scheduled_install_days_away && workflow_scheduled_install_days_away=$((($(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_install:0:10}:23:59:59" +%s) - $(date -v+0d -v0H -v0M -v0S +%s)) / 86400))
+			local workflow_scheduled_install_days_away && workflow_scheduled_install_days_away=$(get_days_away "$(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_install:0:10}:23:59:59" +%s)")
 			local workflow_scheduled_install_weekday && workflow_scheduled_install_weekday="$(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_install}:00" +%a | tr '[:lower:]' '[:upper:]')"
 			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_days_away: ${workflow_scheduled_install_days_away}"
 			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_weekday: ${workflow_scheduled_install_weekday}"
@@ -4821,7 +4827,7 @@ set_schedule_workflow_active_adjustments() {
 		local scheduled_install_user_choice_match="FALSE"
 		scheduled_install_user_choice_adjusted="FALSE"
 		local workflow_scheduled_install_epoch_temp && workflow_scheduled_install_epoch_temp=$(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_install}:00" +%s)
-		local workflow_scheduled_install_days_away && workflow_scheduled_install_days_away=$((($(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_install:0:10}:23:59:59" +%s) - $(date -v+0d -v0H -v0M -v0S +%s)) / 86400))
+		local workflow_scheduled_install_days_away && workflow_scheduled_install_days_away=$(get_days_away "$(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_install:0:10}:23:59:59" +%s)")
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install: ${workflow_scheduled_install}"
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_epoch_temp: ${workflow_scheduled_install_epoch_temp}"
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_days_away: ${workflow_scheduled_install_days_away}"
@@ -5016,7 +5022,7 @@ check_schedule_zero_date() {
 	
 	# If required, handle the ${schedule_deferred_start_days} option and ${schedule_deferred_start_days_active} accordingly.
 	if [[ -n $schedule_deferred_start_days ]]; then
-		schedule_zero_date_deferred_start_date=$(date -r $((schedule_zero_date_epoch + (schedule_deferred_start_days * 86400))) +%Y-%m-%d:%H:%M)
+		schedule_zero_date_deferred_start_date=$(date -r "${schedule_zero_date_epoch}" -v+"${schedule_deferred_start_days}"d +%Y-%m-%d:%H:%M)
 		schedule_zero_date_deferred_start_epoch=$(date -j -f %Y-%m-%d:%H:%M:%S "${schedule_zero_date_deferred_start_date}:00" +%s)
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: schedule_zero_date_deferred_start_epoch: ${schedule_zero_date_deferred_start_epoch}"
 		if [[ $schedule_zero_date_deferred_start_epoch -lt $workflow_time_epoch ]]; then
@@ -5077,7 +5083,7 @@ check_scheduled_install() {
 				log_super "Warning: The --scheduled-install-days option is set to 0. Adjusting scheduled installation for today."
 				workflow_scheduled_install="$(date -r "$((workflow_time_epoch - 1))" +%Y-%m-%d):00:00"
 			else
-				local workflow_scheduled_install_epoch_temp=$((schedule_zero_date_epoch + (scheduled_install_days * 86400)))
+				local workflow_scheduled_install_epoch_temp && workflow_scheduled_install_epoch_temp=$(date -r "${schedule_zero_date_epoch}" -v+"${scheduled_install_days}"d +%s)
 				workflow_scheduled_install="$(date -r "${workflow_scheduled_install_epoch_temp}" +%Y-%m-%d):00:00"
 				if [[ $workflow_scheduled_install_epoch_temp -le $workflow_time_epoch ]]; then
 					log_super "Warning: The --scheduled-install-days option of ${scheduled_install_days} days is in the past given the current zero date of ${display_string_schedule_zero_date}."
@@ -7282,7 +7288,7 @@ workflow_download_macos() {
 			[[ "${msu_macos_download_error}" == "TRUE" ]] && ignore_msu_macos_setting_automatic_download_deferral="TRUE" && log_super "Warning: Ignoring automatic macOS minor update download delay due to an error with the previously downloaded macOS update."
 			[[ "${ignore_msu_macos_setting_automatic_download_deferral}" == "FALSE" ]] && [[ "${workflow_install_now_active}" == "TRUE" ]] && ignore_msu_macos_setting_automatic_download_deferral="TRUE" && log_super "Warning: Ignoring automatic macOS update download delay due to the current install now workflow."
 			[[ "${ignore_msu_macos_setting_automatic_download_deferral}" == "FALSE" ]] && [[ -n "${schedule_automatic_download_max_days}" ]] && [[ $schedule_automatic_download_max_days -eq 0 ]] && ignore_msu_macos_setting_automatic_download_deferral="TRUE" && log_super "Warning: This system will always ignore the automatic macOS update download delay because the --schedule-automatic-download-max-days option is set to 0 days."
-			[[ "${ignore_msu_macos_setting_automatic_download_deferral}" == "FALSE" ]] && [[ -n "${schedule_automatic_download_max_days}" ]] && [[ $schedule_automatic_download_max_days -gt 0 ]] && [[ $((schedule_zero_date_epoch + (schedule_automatic_download_max_days * 86400) )) -le $workflow_time_epoch ]] && ignore_msu_macos_setting_automatic_download_deferral="TRUE" && log_super "Warning: Ignoring automatic macOS update download delay because it has been deferred for more than $schedule_automatic_download_max_days days."
+			[[ "${ignore_msu_macos_setting_automatic_download_deferral}" == "FALSE" ]] && [[ -n "${schedule_automatic_download_max_days}" ]] && [[ $schedule_automatic_download_max_days -gt 0 ]] && [[ $(date -r "${schedule_zero_date_epoch}" -v+"${schedule_automatic_download_max_days}"d +%s) -le $workflow_time_epoch ]] && ignore_msu_macos_setting_automatic_download_deferral="TRUE" && log_super "Warning: Ignoring automatic macOS update download delay because it has been deferred for more than $schedule_automatic_download_max_days days."
 			[[ "${ignore_msu_macos_setting_automatic_download_deferral}" == "FALSE" ]] && [[ "${scheduled_install_imminent}" == "TRUE" ]] && ignore_msu_macos_setting_automatic_download_deferral="TRUE" && log_super "Warning: Ignoring automatic macOS update download delay due to the current scheduled installation workflow."
 			[[ "${ignore_msu_macos_setting_automatic_download_deferral}" == "FALSE" ]] && [[ -n "${workflow_scheduled_install_epoch}" ]] && [[ $((workflow_scheduled_install_epoch - workflow_time_epoch)) -le 86400 ]] && ignore_msu_macos_setting_automatic_download_deferral="TRUE" && log_super "Warning: Ignoring automatic macOS update download delay because a scheduled installation is within 24 hours."
 			[[ "${ignore_msu_macos_setting_automatic_download_deferral}" == "FALSE" ]] && { [[ "${deadline_date_status}" != "FALSE" ]] || [[ "${deadline_days_status}" != "FALSE" ]] || [[ "${deadline_count_status}" != "FALSE" ]]; } && ignore_msu_macos_setting_automatic_download_deferral="TRUE" && log_super "Warning: Ignoring automatic macOS update download delay due to current deadline workflow."
@@ -9494,7 +9500,7 @@ set_deferral_menu() {
 		read -r -a deferral_timer_menu_display_array <<<"${deferral_timer_menu_minutes}"
 		for array_index in "${!deferral_timer_menu_display_array[@]}"; do
 			local deferral_timer_epoch_temp && deferral_timer_epoch_temp=$((workflow_time_epoch + (deferral_timer_menu_minutes_array[array_index] * 60)))
-			local deferral_timer_days_away && deferral_timer_days_away=$(((deferral_timer_epoch_temp - $(date -v+0d -v0H -v0M -v0S +%s)) / 86400))
+			local deferral_timer_days_away && deferral_timer_days_away=$(get_days_away "${deferral_timer_epoch_temp}")
 			if [[ ${deferral_timer_menu_minutes_array[array_index]} -lt 60 ]]; then
 				deferral_timer_menu_display_array[array_index]="${DISPLAY_STRING_DEFER} ${deferral_timer_menu_minutes_array[array_index]} ${DISPLAY_STRING_MINUTES}"
 			elif [[ ${deferral_timer_menu_minutes_array[array_index]} -eq 60 ]]; then
@@ -9535,7 +9541,7 @@ set_deferral_button() {
 	
 	# Set ${display_string_defer_button} with text variations based on length.
 	local deferral_timer_epoch_temp && deferral_timer_epoch_temp=$((workflow_time_epoch + (deferral_timer_minutes * 60)))
-	local deferral_timer_days_away && deferral_timer_days_away=$(((deferral_timer_epoch_temp - $(date -v+0d -v0H -v0M -v0S +%s)) / 86400))
+	local deferral_timer_days_away && deferral_timer_days_away=$(get_days_away "${deferral_timer_epoch_temp}")
 	if [[ $deferral_timer_minutes -lt 60 ]]; then
 		display_string_defer_button="${DISPLAY_STRING_DEFER} ${deferral_timer_minutes} ${DISPLAY_STRING_MINUTES}"
 	elif [[ $deferral_timer_minutes -eq 60 ]]; then
@@ -10216,7 +10222,7 @@ dialog_user_schedule() {
 	dialog_json=$(echo "${dialog_json}" | jq --arg display_icon "${display_icon_path}:dark=${display_icon_dark_path}" --arg display_icon_alpha "${DISPLAY_ICON_ALPHA}" '. + { "icon": $display_icon, "iconalpha": $display_icon_alpha }')
 	local dialog_user_schedule_select_minimum_epoch && dialog_user_schedule_select_minimum_epoch=$(( $(date +%s) + (DIALOG_USER_SCHEDULE_SELECT_MINIMUM_MINUTES * 60) ))
 	[[ -n "${deadline_epoch}" ]] && local dialog_user_schedule_select_maximum_date && dialog_user_schedule_select_maximum_date=$(date -j -f %s "${deadline_epoch}" +%Y-%m-%d)
-	[[ -z "${deadline_epoch}" ]] && local dialog_user_schedule_select_maximum_date && dialog_user_schedule_select_maximum_date=$(date -j -f %s $(( workflow_time_epoch + (DIALOG_USER_SCHEDULE_SELECT_MAXIMUM_DAYS * 86400) )) +%Y-%m-%d)
+	[[ -z "${deadline_epoch}" ]] && local dialog_user_schedule_select_maximum_date && dialog_user_schedule_select_maximum_date=$(date -r "${workflow_time_epoch}" -v+"${DIALOG_USER_SCHEDULE_SELECT_MAXIMUM_DAYS}"d +%Y-%m-%d)
 	dialog_json=$(echo "${dialog_json}" | jq --arg display_field_title_time "${DISPLAY_STRING_SCHEDULE_SELECT_TIME}" --arg display_field_default_time "$(date -j -f %s ${dialog_user_schedule_select_minimum_epoch} +%H:%M)" --arg display_field_min_time "${DIALOG_USER_SCHEDULE_SELECT_TIME_RANGE%%-*}" --arg display_field_max_time "${DIALOG_USER_SCHEDULE_SELECT_TIME_RANGE#*-}" --arg display_field_title_date "${DISPLAY_STRING_SCHEDULE_SELECT_DATE}" --arg display_field_min_date "$(date -j -f %s ${dialog_user_schedule_select_minimum_epoch} +%Y-%m-%d)" --arg display_field_max_date "${dialog_user_schedule_select_maximum_date}" '. + { "textfield": [ { "name": "time", "time": true, "title": $display_field_title_time, "value": $display_field_default_time, "mintime": $display_field_min_time, "maxtime": $display_field_max_time }, { "name": "date", "date": true, "title": $display_field_title_date, "mindate": $display_field_min_date, "maxdate": $display_field_max_date } ] }')
 	{ [[ -n "${test_display_function_option}" ]] || [[ "${verbose_mode}" == "TRUE" ]]; } && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: dialog_json is:\n${dialog_json}"
 	open_dialog_swift_dialog "${dialog_json}"
