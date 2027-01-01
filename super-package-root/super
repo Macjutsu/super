@@ -9552,12 +9552,12 @@ set_deferral_button() {
 	fi
 }
 
-# This function is designed to run in the background and when killed will output "Active:Inactive:Total" seconds as a string to the file located at input ${1}.
+# This function is designed to run in the background and when killed will output "Active:Inactive:Total" seconds as a string to the file located at input ${1} and then exit. It also exits if the process with the PID of input ${2}, which opened the dialog, is no longer running.
 dialog_metrics_counter() {
 local dialog_metrics_active_seconds=0
 local dialog_metrics_inactive_seconds=0
-trap 'echo $dialog_metrics_active_seconds:$dialog_metrics_inactive_seconds:$((dialog_metrics_active_seconds + dialog_metrics_inactive_seconds)) > "${1}"' SIGTERM
-while true; do
+trap 'echo $dialog_metrics_active_seconds:$dialog_metrics_inactive_seconds:$((dialog_metrics_active_seconds + dialog_metrics_inactive_seconds)) > "${1}"; exit 0' SIGTERM
+while kill -0 "${2}" 2> /dev/null; do
 	if [[ $(($(ioreg -c IOHIDSystem | awk '/HIDIdleTime/ {print $6}') / 1000000000)) -gt 0 ]]; then
 		((dialog_metrics_inactive_seconds+=1))
 	else
@@ -9634,7 +9634,8 @@ open_dialog_swift_dialog() {
 		log_metrics "Open Dialog ${FUNCNAME[1]}: Workflow Elapsed Time" "WorkflowTargetTimestamp"
 		local dialog_metrics_counter_fifo && dialog_metrics_counter_fifo="$(mktemp -p "${SUPER_CACHES_FOLDER}").fifo"
 		mkfifo "${dialog_metrics_counter_fifo}"
-		dialog_metrics_counter "${dialog_metrics_counter_fifo}" &
+		local dialog_metrics_opener_pid && dialog_metrics_opener_pid=$(exec sh -c 'echo "${PPID}"') # $$ is not accurate when the dialog is opened in the background.
+		dialog_metrics_counter "${dialog_metrics_counter_fifo}" "${dialog_metrics_opener_pid}" &
 		local dialog_metrics_counter_pid="$!"
 	fi
 	
