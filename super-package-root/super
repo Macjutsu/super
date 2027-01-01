@@ -4658,6 +4658,7 @@ set_schedule_workflow_active_adjustments() {
 			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deadline_epoch: ${deadline_epoch}"
 			if [[ -n "${deadline_epoch}" ]] && [[ $deadline_epoch -lt $schedule_workflow_active_match_weekday_start_epoch ]]; then
 				deferral_timer_minutes_schedule_workflow_active_adjusted=$(((deadline_epoch - workflow_time_epoch) / 60))
+				[[ $deferral_timer_minutes_schedule_workflow_active_adjusted -lt 2 ]] && deferral_timer_minutes_schedule_workflow_active_adjusted=2 # Same minimum as check_deadlines_days_date().
 				[[ -n "${deferral_timer_minutes_schedule_workflow_active_check}" ]] && log_super "Warning: Adjusting the default deferral timer to coordinate with the current deadline."
 			else
 				deferral_timer_minutes_schedule_workflow_active_adjusted=$(((schedule_workflow_active_match_weekday_start_epoch - workflow_time_epoch) / 60))
@@ -4695,14 +4696,25 @@ set_schedule_workflow_active_adjustments() {
 			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: schedule_workflow_active_match_start_epochs_array is:\n${schedule_workflow_active_match_start_epochs_array[*]}"
 		fi
 		
-		# If needed, find future ${schedule_workflow_active} time frames by looping through 7 weekdays in reverse from the deadline day and set ${schedule_workflow_active_match_start_epochs_array[*]} accordingly.
+		# If needed, find current or future ${schedule_workflow_active} time frames by looping through 7 weekdays in reverse from the deadline day and set ${schedule_workflow_active_match_start_epochs_array[*]} accordingly.
+		local deadline_current_time_frame_end_epoch
 		if [[ -z "${schedule_workflow_active_match_start_epochs_array[*]}" ]]; then
-			local deadline_weekday && deadline_weekday="$(date -j -f %s "${deadline_epoch_temp}" +%a | tr '[:lower:]' '[:upper:]')"
-			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deadline_weekday: ${deadline_weekday}"
-			for ((counter=0; counter<6; ++counter)); do
-				if [[ $((deadline_days_away - counter)) -ge 1 ]]; then
+			local deadline_weekday
+			for ((counter=0; counter<7; ++counter)); do
+				if [[ $((deadline_days_away - counter)) -ge 0 ]]; then
+					deadline_weekday="$(date -v+$((deadline_days_away - counter))d +%a | tr '[:lower:]' '[:upper:]')"
+					[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deadline_weekday: ${deadline_weekday}"
 					for schedule_workflow_active_time_frame in "${schedule_workflow_active_array[@]}"; do
-						[[ "${schedule_workflow_active_time_frame:0:3}" == "${deadline_weekday}" ]] && schedule_workflow_active_match_start_epochs_array+=($(date -j -v+$((deadline_days_away - counter))d -v"${schedule_workflow_active_time_frame:4:2}"H -v"${schedule_workflow_active_time_frame:7:2}"M -v00S +%s))
+						if [[ "${schedule_workflow_active_time_frame:0:3}" == "${deadline_weekday}" ]]; then
+							schedule_workflow_active_match_start_epoch=$(date -j -v+$((deadline_days_away - counter))d -v"${schedule_workflow_active_time_frame:4:2}"H -v"${schedule_workflow_active_time_frame:7:2}"M -v00S +%s)
+							schedule_workflow_active_match_end_epoch=$(date -j -v+$((deadline_days_away - counter))d -v"${schedule_workflow_active_time_frame:10:2}"H -v"${schedule_workflow_active_time_frame:13:2}"M -v00S +%s)
+							if [[ $workflow_time_epoch -lt $schedule_workflow_active_match_start_epoch ]]; then
+								schedule_workflow_active_match_start_epochs_array+=("${schedule_workflow_active_match_start_epoch}")
+							elif [[ $workflow_time_epoch -lt $schedule_workflow_active_match_end_epoch ]]; then # This time frame has already started, so the latest coordinating time is when it ends.
+								schedule_workflow_active_match_start_epochs_array+=("${schedule_workflow_active_match_end_epoch}")
+								deadline_current_time_frame_end_epoch="${schedule_workflow_active_match_end_epoch}"
+							fi
+						fi
 					done
 				else # No more weekdays to check.
 					break
@@ -4716,7 +4728,11 @@ set_schedule_workflow_active_adjustments() {
 			IFS=$'\n'
 			[[ "${schedule_workflow_matches_now}" == "TRUE" ]] && deadline_epoch_schedule_workflow_active_adjusted=${schedule_workflow_active_match_start_epochs_array[0]}
 			[[ "${schedule_workflow_matches_now}" == "FALSE" ]] && deadline_epoch_schedule_workflow_active_adjusted=$(echo "${schedule_workflow_active_match_start_epochs_array[*]}" | sort -r | head -1)
-			log_super "Warning: Adjusting the deadline to coordinate with a schedule workflow active time frame that starts at $(date -j -f %s "${deadline_epoch_schedule_workflow_active_adjusted}" +%a:%H:%M | tr '[:lower:]' '[:upper:]')."
+			if [[ "${deadline_epoch_schedule_workflow_active_adjusted}" == "${deadline_current_time_frame_end_epoch}" ]]; then
+				log_super "Warning: Adjusting the deadline to coordinate with the current schedule workflow active time frame that ends at $(date -j -f %s "${deadline_epoch_schedule_workflow_active_adjusted}" +%a:%H:%M | tr '[:lower:]' '[:upper:]')."
+			else
+				log_super "Warning: Adjusting the deadline to coordinate with a schedule workflow active time frame that starts at $(date -j -f %s "${deadline_epoch_schedule_workflow_active_adjusted}" +%a:%H:%M | tr '[:lower:]' '[:upper:]')."
+			fi
 		fi
 		[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: deadline_epoch_schedule_workflow_active_adjusted: ${deadline_epoch_schedule_workflow_active_adjusted}"
 		IFS="${previous_ifs}"
@@ -4787,11 +4803,12 @@ set_schedule_workflow_active_adjustments() {
 		# If needed, find future ${schedule_workflow_active} time frames by looping through 7 weekdays in reverse from the scheduled day and set ${schedule_workflow_active_match_start_epochs_array[*]} accordingly.
 		if [[ -z "${schedule_workflow_active_match_start_epochs_array[*]}" ]]; then
 			local workflow_scheduled_install_days_away && workflow_scheduled_install_days_away=$(get_days_away "$(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_install:0:10}:23:59:59" +%s)")
-			local workflow_scheduled_install_weekday && workflow_scheduled_install_weekday="$(date -j -f %Y-%m-%d:%H:%M:%S "${workflow_scheduled_install}:00" +%a | tr '[:lower:]' '[:upper:]')"
+			local workflow_scheduled_install_weekday
 			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_days_away: ${workflow_scheduled_install_days_away}"
-			[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_weekday: ${workflow_scheduled_install_weekday}"
-			for ((counter=0; counter<6; ++counter)); do
+			for ((counter=0; counter<7; ++counter)); do
 				if [[ $((workflow_scheduled_install_days_away - counter)) -ge 1 ]]; then
+					workflow_scheduled_install_weekday="$(date -v+$((workflow_scheduled_install_days_away - counter))d +%a | tr '[:lower:]' '[:upper:]')"
+					[[ "${verbose_mode}" == "TRUE" ]] && log_super "Verbose Mode: Function ${FUNCNAME[0]}: Line ${LINENO}: workflow_scheduled_install_weekday: ${workflow_scheduled_install_weekday}"
 					for schedule_workflow_active_time_frame in "${schedule_workflow_active_array[@]}"; do
 						[[ "${schedule_workflow_active_time_frame:0:3}" == "${workflow_scheduled_install_weekday}" ]] && schedule_workflow_active_match_start_epochs_array+=($(date -j -v+$((workflow_scheduled_install_days_away - counter))d -v"${schedule_workflow_active_time_frame:4:2}"H -v"${schedule_workflow_active_time_frame:7:2}"M -v00S +%s))
 					done
